@@ -8,7 +8,7 @@ const SLIDES = [
   {
     name: "Old Love",
     size: "100ml",
-    src: "/fragrances/old-love/100ml/bottle.webp",
+    src: "/fragrances/old-love/100ml/glass.webp",
   },
   {
     name: "Old Love",
@@ -18,7 +18,7 @@ const SLIDES = [
   {
     name: "Billionaire",
     size: "100ml",
-    src: "/fragrances/billionaire/100ml/bottle.webp",
+    src: "/fragrances/billionaire/100ml/glass.webp",
   },
   {
     name: "Billionaire",
@@ -28,7 +28,7 @@ const SLIDES = [
   {
     name: "Heavenly",
     size: "100ml",
-    src: "/fragrances/heavenly/100ml/bottle.webp",
+    src: "/fragrances/heavenly/100ml/glass.webp",
   },
   {
     name: "Heavenly",
@@ -38,7 +38,7 @@ const SLIDES = [
   {
     name: "Cold War",
     size: "100ml",
-    src: "/fragrances/coldwar/100ml/bottle.webp",
+    src: "/fragrances/coldwar/100ml/glass.webp",
   },
   {
     name: "Cold War",

@@ -115,7 +115,7 @@ function mapProduct(product: Record<string, unknown>): Product {
       generalImages[0] ??
       defaultImages[0] ??
       fallback?.image ??
-      "/fragrances/billionaire/100ml/bottle.webp",
+      "/fragrances/billionaire/100ml/glass.webp",
     images: productImages,
     variantImages,
     mediaLibrary: images.map((item) => ({

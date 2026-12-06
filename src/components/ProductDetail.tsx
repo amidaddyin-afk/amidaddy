@@ -50,14 +50,6 @@ const NOTE_IMAGE_SLUGS = new Set([
  *  still hero. */
 const VIDEO_SLUGS = ["coldwar", "old-love", "heavenly", "billionaire"];
 
-/** Hero-only stills, for where the size's lead photo frames badly in the
- *  hero. Billionaire's 100 ml lead shot puts a whisky glass on the left and
- *  the bottle on the right, under the campaign film, so the hero showed a
- *  glass and no perfume. The gallery and shop card keep the lead photo. */
-const HERO_OVERRIDES: Record<string, Partial<Record<string, string>>> = {
-  billionaire: { "100ml": "/fragrances/billionaire/100ml/hero.webp" },
-};
-
 /** Per-fragrance PDP intro paragraph (plan §8.1–8.4). Falls back to
  *  product.description where a slug is not listed. */
 const pdpIntros: Partial<Record<string, string>> = {
@@ -219,7 +211,15 @@ export default function ProductDetail({
   const sizeOptions = product.variants.filter((item) => item.active);
   const activeImages = productGalleryImages(product, size);
   const addButtonRef = useRef<HTMLButtonElement>(null);
-  const heroImage = HERO_OVERRIDES[product.slug]?.[size] ?? activeImages[0];
+  const glassFrame = `/fragrances/${product.slug}/100ml/glass`;
+  const wideGlassImage = `${glassFrame}-wide.webp`;
+  // The square lead shot is framed for cards. Its wide companion leaves room
+  // for the hero copy and keeps the cap and base in frame on desktop.
+  const heroImage =
+    activeImages[0] === `${glassFrame}.webp` &&
+    activeImages.includes(wideGlassImage)
+      ? wideGlassImage
+      : activeImages[0];
   // The gallery shows ONLY frames of the size currently selected.
   //
   // Padding the size's own frames with "unclaimed" shared photography was

@@ -89,7 +89,7 @@ export default async function ShopPage({
     {
       id: "100ml",
       size: "100ml",
-      backdrop: "/fragrances/billionaire/100ml/bottle-wide.webp",
+      backdrop: "/fragrances/billionaire/100ml/glass-wide.webp",
       align: "left",
       eyebrow: "The full ritual",
       jumpLabel: "100ml fragrances",

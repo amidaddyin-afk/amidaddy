@@ -24,6 +24,10 @@ export const IMAGE_BLUR: Record<string, string> = {
     "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAADQAwCdASoUAAsAPt1cqE0opSQiMAgBEBuJZQAAWrBaG3t4tMSvMAAA/cyRFe1JL5QwkmaWPd7dkcD9T7/9la6+4r+rzmtQWmYpV/p6s6B/Nbzd349Km3YVK7xddNpfYLkmurp5Gpi96YHQAAA=",
   "/fragrances/billionaire/100ml/bottle.webp":
     "data:image/webp;base64,UklGRpQAAABXRUJQVlA4IIgAAADwAwCdASoUABAAPt1apkyopSOiMAgBEBuJaQAOcAKVaRa08hBPCKBAAP7iJNsCQcr/89HyRdbQFbxXYxWK+nu0e2F1TwHiRUPGYI9Kjy6yWLyusiBx8Hj1mTFf5jqkNFFFpLrPWSWSeTLP9nbLoiMIHkdHr5mQTonivgf0xEdD+yXGBMrEwAAA",
+  "/fragrances/billionaire/100ml/glass-wide.webp":
+    "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAAAwBACdASoUAAsAPt1apkyopSOiMAgBEBuJYgCdGuAARCg4oHqInZ1u3bAA/uY9jp0/xxM9Og0JppvHdC0JOwcO2u3ZUszjt/CLr6TugMqp/cvfCTpZhYHrgyupuwv24Z43fjziHQNksWXVeiiHowdAAAA=",
+  "/fragrances/billionaire/100ml/glass.webp":
+    "data:image/webp;base64,UklGRqQAAABXRUJQVlA4IJgAAABQBACdASoUABQAPt1mq1EopSOiqAgBEBuJQBTigadoFN3j00yTiKdlYC4AAP7xbUgH5djw4WRi/3G90kmmgv9S8KexEhbb1hT29b+b45slTjMJ0o+uPIKb0uChR5YjhX+jn/b6OCyy2gXThielphn2VJ1T5YmWJ4vBiPNPbU6LeALcWsOQqyR4bvbg2Zy7QF7mcS2cAIcAAA==",
   "/fragrances/billionaire/20ml/bottle-wide.webp":
     "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAAAQBACdASoUAAsAPt1apkyopSOiMAgBEBuJZwC7ABk37v380y575ROVAAD+8GajlkB0mJHmlNbYxvt0veI36eMZDtHUP3KvR7UycigS+Pe3D+Oijxcz8/86doh+Pp1Dh39pffsjGRMhXDTJQwfuzQAA",
   "/fragrances/billionaire/20ml/bottle.webp":
@@ -56,6 +60,10 @@ export const IMAGE_BLUR: Record<string, string> = {
     "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAAAQBACdASoUABEAPzmKu1WvKSYjKA1R4CcJagCuHBEc6LX3vOnHdLwWAAD+6MYqIFdr54aglYwxHL108kt5jbWK0nN/NpqBR5h8NmSoO+c2e9LBOfNaAKGprCA7zvs2RU5/uYAA",
   "/fragrances/coldwar/100ml/bottle.webp":
     "data:image/webp;base64,UklGRnoAAABXRUJQVlA4IG4AAACQAwCdASoUAA0APt1apkyopSOiMAgBEBuJQBOgBD8d73PKqjAAAP7tR0ngXGiwPcbpDIVnRqsLCK8ig68jPO1hOJsFwPeoTWNzhsNHDC0tKBODvGZ453+o12xocNulTv52sGyOSTgVGQXLVi7AAA==",
+  "/fragrances/coldwar/100ml/glass-wide.webp":
+    "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAABQBACdASoUAAsAPt1cpkyopSOiMAgBEBuJZgCdMoACbhTBcVl1CMG3b2AAAP7xEdWEx6hrr64CkN0GmCp/cb8HfV5WiGWCrI6vZV6gmMKq0wr6FdkAjPP4SxphlqpI1iUBjrgoHJNGIJJcAAA=",
+  "/fragrances/coldwar/100ml/glass.webp":
+    "data:image/webp;base64,UklGRrYAAABXRUJQVlA4IKoAAAAwBQCdASoUABQAPt1orFCopaQiqAgBEBuJZACdMoABglil7huA3Gx1X7DBMM++rrCzAAD+5f/aeYHJglRksSAQ8xxuhK0cqxdlzwakDcrWnojT4hx5YQ/TZ2SgSMfQ9zKMfGfViyYKWfhN7Cy7pyMZntFb4hiaVQZLvsXzglaj/UDMfQdtpr+gphbP2V9w6Sv8h393xRcIngXHhW0UOSRgWZLfGiG42QAAAA==",
   "/fragrances/coldwar/20ml/bottle.webp":
     "data:image/webp;base64,UklGRqgAAABXRUJQVlA4IJwAAADQBACdASoUABsAPt1cpUyopSOiMAgBEBuJZgC06ywBtAIzmYc4fvofThd5wtKeyAD+9M7ysihJjYPyodw6o07VhUzuWYwAo7Z7TaHOpX3BhhlDEZgzPxTD32K1P1sctbXP0/+48K5/w2+9RVsxYUjdJdrFLzHr9Q8BFYFCAgw3xFpOgv8qeoYh8ptz4C57Uuw/5OBPiDDhbeEfYAA=",
   "/fragrances/coldwar/20ml/catalog.webp":
@@ -82,6 +90,10 @@ export const IMAGE_BLUR: Record<string, string> = {
     "data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAACwAwCdASoUAAsAPt1kqU2opaQiMAgBEBuJYwC7ACG6rKyPgsmCAAD+8dqAQ7tjGoQxp8IpmVTyWWjWRL8iZU7r5bpPfd0vnkuLkib+l/2DYKYySuEcdhzG74AAAA==",
   "/fragrances/heavenly/100ml/bottle.webp":
     "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAAAQBACdASoUABAAPt1apkyopSOiMAgBEBuJQBOmUABsFv2TGvmXIDpR4AD+557BVv5HseJ6dxxNyzQ4cljGFxG22phsDcgQwk/v9+S+sFuWJzrNVQU2+Snq8r0gS1nNwjmUcwOJxwnkB4vmFuIE04AA",
+  "/fragrances/heavenly/100ml/glass-wide.webp":
+    "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAABwAwCdASoUAAsAPt1cpkyopSOiMAgBEBuJQBOgAhBUdYc6ecAA/udPTb6PZ4TL4xckORvDLeMuA1TtO2KsGYeXreoEoqSUqiwFGy+VAAA=",
+  "/fragrances/heavenly/100ml/glass.webp":
+    "data:image/webp;base64,UklGRpAAAABXRUJQVlA4IIQAAADQAwCdASoUABQAPt1mq1CopSOuKAgBwBuJYwC7Mt8BgCRwaTWHbgAA/uqf5JBlyoQAJC97bVSr17SXYhhuDJEzucLu+hwKyTaTPI3hNhZbuwRg9jxSpv4pEhUeQts81Jy0UAG6Mty3de2Gxl6XywkvL0vcyXcm8Hg1kKOvi8v1siAAAAA=",
   "/fragrances/heavenly/20ml/bottle-tall.webp":
     "data:image/webp;base64,UklGRpoAAABXRUJQVlA4II4AAADQBACdASoUABkAPt1cp0yopSOiMAgBEBuJQBb3BDfVxLJhgIazgUtCON93hBFRwAD+6o0EYqiKHXN4MTd8rSHunn0TUN4Ie6yKwfyPQJNo/ZkAokmUmQ7L6fa2w6aHCAa4COFcdb/bdMpBNU7jgjV/oIOuoI4Gb0yV5ltFFZfFpgbg/b3nqgBTFSKyEAAA",
   "/fragrances/heavenly/20ml/bottle-wide.webp":
@@ -112,6 +124,10 @@ export const IMAGE_BLUR: Record<string, string> = {
     "data:image/webp;base64,UklGRrAAAABXRUJQVlA4IKQAAABwBACdASoUABEAPt1iqU+opSOiKAqpEBuJQBdgMXmLv1e6wXNCCmGUOvTpgAD+9XvoiNkXIRs0O5zRBmbxKFY/XKtbDHGDy/wmXLuxQdOJ31siwqD2NoTTt93O+uaKifJxi7OSk4p2HwWnhU1VP72zUyBJTmKqWUA69JyUi78slQDqGbDF0oRLkZtKA3c/s+lnCPCLzHn0EY5p4xLwqFzCytQAAA==",
   "/fragrances/old-love/100ml/bottle.webp":
     "data:image/webp;base64,UklGRqwAAABXRUJQVlA4IKAAAADQBACdASoUABQAPt1kqU+opaOiKAqpEBuJZAC7AA36pI9uBdx7fXoObjXTTHn+AAD+iDEy46bwtqW34HrBBOQoWZLTMeCYunLUJHvrHL62azQZcc79NIXTQsd3hjiOQANIrgj1wDF1+olnW4iJZggLbakDPBzOO2EbTPNz4xEzWylIruOkopdWmW5eEw75J+bh3W4ezdJjzdczc2gAAAAA",
+  "/fragrances/old-love/100ml/glass-wide.webp":
+    "data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAAAwBACdASoUAAsAPt1apkyopSOiMAgBEBuJZAC7MoR4GCkNOeF28R0kzw4A/vExhOQq0XWzBV8G8YjJLey9W943fRnVhlr/ESiprLwLTzkBaf2vQ/Xb1O2riOjn/rr+IicCJRDkAAA=",
+  "/fragrances/old-love/100ml/glass.webp":
+    "data:image/webp;base64,UklGRqoAAABXRUJQVlA4IJ4AAADQBACdASoUABQAPt1ipk6opaMiKA1REBuJZAC7Mt8Bpi5rpmP/JpH2fTxePZs8AAD+8x93XADLuzOLMYOWTzj8bgPwaq+EvkD/Oife1VjzOQxGS+yqLjCH4B2uy92DL0YClm8bTgNgAXuhx6hy0iqT8eTudE8oYR9Th7UT8xYzb7eiLA3n28xDWkUJRqcfLXCCpE8LCPT0UkBI4IAAAA==",
   "/fragrances/old-love/20ml/bottle.webp":
     "data:image/webp;base64,UklGRqwAAABXRUJQVlA4IKAAAACwBACdASoUABsAPt1cpUyopSOiMAgBEBuJZgC/OCHTFDs2jtahZ4Qmw7Oo2mEAAP70zxnQSs4hgjEjN1sgyxfuZW+5B/5lY12vTyeZwsTSmXtvMOy0iHrrgHfd++tiOPuhdGIkDKx9vwGhIh1PiZoMhFjSSEDjWmIcxOeCn9ydzrxGRn5FNGyVAgCBEWf5LSu++nI6vgxhQjqB8w6Mj1gA",
   "/fragrances/old-love/20ml/catalog.webp":

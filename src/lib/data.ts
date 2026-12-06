@@ -154,14 +154,17 @@ const CATALOG: Product[] = [
     id: "billionaire",
     slug: "billionaire",
     name: "Billionaire",
-    image: "/fragrances/billionaire/100ml/bottle.webp",
+    image: "/fragrances/billionaire/100ml/glass.webp",
     images: [
-      "/fragrances/billionaire/100ml/bottle.webp",
-      "/fragrances/billionaire/100ml/bottle-wide.webp",
+      "/fragrances/billionaire/100ml/glass.webp",
+      "/fragrances/billionaire/100ml/glass-wide.webp",
       ...galleryImages("billionaire"),
     ],
     variantImages: {
-      "100ml": ["/fragrances/billionaire/100ml/bottle.webp"],
+      "100ml": [
+        "/fragrances/billionaire/100ml/glass.webp",
+        "/fragrances/billionaire/100ml/glass-wide.webp",
+      ],
       "20ml": [
         "/fragrances/billionaire/20ml/studio.webp",
         "/fragrances/billionaire/20ml/bottle.webp",
@@ -204,13 +207,17 @@ const CATALOG: Product[] = [
     id: "coldwar",
     slug: "coldwar",
     name: "Cold War",
-    image: "/fragrances/coldwar/100ml/bottle.webp",
+    image: "/fragrances/coldwar/100ml/glass.webp",
     images: [
-      "/fragrances/coldwar/100ml/bottle.webp",
+      "/fragrances/coldwar/100ml/glass.webp",
+      "/fragrances/coldwar/100ml/glass-wide.webp",
       ...galleryImages("coldwar"),
     ],
     variantImages: {
-      "100ml": ["/fragrances/coldwar/100ml/bottle.webp"],
+      "100ml": [
+        "/fragrances/coldwar/100ml/glass.webp",
+        "/fragrances/coldwar/100ml/glass-wide.webp",
+      ],
       "20ml": [
         "/fragrances/coldwar/20ml/studio.webp",
         "/fragrances/coldwar/20ml/bottle.webp",
@@ -243,15 +250,18 @@ const CATALOG: Product[] = [
     id: "heavenly",
     slug: "heavenly",
     name: "Heavenly",
-    image: "/fragrances/heavenly/100ml/bottle.webp",
+    image: "/fragrances/heavenly/100ml/glass.webp",
     images: [
-      "/fragrances/heavenly/100ml/bottle.webp",
-      "/fragrances/heavenly/100ml/bottle-wide.webp",
+      "/fragrances/heavenly/100ml/glass.webp",
+      "/fragrances/heavenly/100ml/glass-wide.webp",
       "/fragrances/heavenly/both-sizes-wide.webp",
       ...galleryImages("heavenly"),
     ],
     variantImages: {
-      "100ml": ["/fragrances/heavenly/100ml/bottle.webp"],
+      "100ml": [
+        "/fragrances/heavenly/100ml/glass.webp",
+        "/fragrances/heavenly/100ml/glass-wide.webp",
+      ],
       "20ml": [
         "/fragrances/heavenly/20ml/studio.webp",
         "/fragrances/heavenly/20ml/bottle.webp",
@@ -292,13 +302,17 @@ const CATALOG: Product[] = [
     id: "old-love",
     slug: "old-love",
     name: "Old Love",
-    image: "/fragrances/old-love/100ml/bottle.webp",
+    image: "/fragrances/old-love/100ml/glass.webp",
     images: [
-      "/fragrances/old-love/100ml/bottle.webp",
+      "/fragrances/old-love/100ml/glass.webp",
+      "/fragrances/old-love/100ml/glass-wide.webp",
       ...galleryImages("old-love"),
     ],
     variantImages: {
-      "100ml": ["/fragrances/old-love/100ml/bottle.webp"],
+      "100ml": [
+        "/fragrances/old-love/100ml/glass.webp",
+        "/fragrances/old-love/100ml/glass-wide.webp",
+      ],
       "20ml": [
         "/fragrances/old-love/20ml/studio.webp",
         "/fragrances/old-love/20ml/bottle.webp",
@@ -384,10 +398,10 @@ const CATALOG: Product[] = [
     images: [
       "/combos/collection-4x100ml/pack.webp",
       "/combos/collection-4x100ml/pack-wide.webp",
-      "/fragrances/old-love/100ml/bottle.webp",
-      "/fragrances/heavenly/100ml/bottle.webp",
-      "/fragrances/billionaire/100ml/bottle.webp",
-      "/fragrances/coldwar/100ml/bottle.webp",
+      "/fragrances/old-love/100ml/glass.webp",
+      "/fragrances/heavenly/100ml/glass.webp",
+      "/fragrances/billionaire/100ml/glass.webp",
+      "/fragrances/coldwar/100ml/glass.webp",
     ],
     variantImages: {
       "100ml": [
