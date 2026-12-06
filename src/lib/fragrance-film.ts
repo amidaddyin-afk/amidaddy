@@ -1,0 +1,16 @@
+// Bump this when replacing the published MP4 and WebM files.
+const FILM_VERSION = "20261024";
+
+export function fragranceFilmUrl(slug: string, format: "mp4" | "webm" = "mp4") {
+  return `/fragrances/${slug}/film.${format}?v=${FILM_VERSION}`;
+}
+
+// Hero films are decorative, so the page's still image and other content win
+// the first round of downloads.
+export function subscribeToPageLoad(onChange: () => void) {
+  if (hasPageLoaded()) return () => {};
+  window.addEventListener("load", onChange);
+  return () => window.removeEventListener("load", onChange);
+}
+
+export const hasPageLoaded = () => document.readyState === "complete";

@@ -2,6 +2,11 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Pause, Play } from "lucide-react";
+import {
+  fragranceFilmUrl,
+  hasPageLoaded,
+  subscribeToPageLoad,
+} from "@/lib/fragrance-film";
 
 /** The fragrance films, in the order they play. */
 const FILMS = [
@@ -33,23 +38,10 @@ function shouldPlay() {
   // Only genuinely slow links keep the still. "3g" used to be excluded too,
   // but Chrome's estimate reports 3g for many Indian 4G connections (high
   // latency, fine bandwidth), so the film silently failed to appear on a
-  // large share of Android visits. The clips are ~0.5-1MB each and load only
+  // large share of Android visits. The clips are small and load only
   // after the page's own `load` event, so the hero photo always wins first.
   return !["slow-2g", "2g"].includes(connection?.effectiveType ?? "");
 }
-
-/**
- * Subscribe/getSnapshot pair for "the page has finished loading". Mounting the
- * hero film at hydration put a multi-hundred-KB download in contention with
- * the hero photograph, so on mid-tier mobile the LCP image lost the race and
- * the panel sat blank. The film is decoration; it waits for load.
- */
-const subscribeToLoad = (onChange: () => void) => {
-  if (document.readyState === "complete") return () => {};
-  window.addEventListener("load", onChange);
-  return () => window.removeEventListener("load", onChange);
-};
-const hasLoaded = () => document.readyState === "complete";
 
 /**
  * Hero slideshow: the fragrance films play back to back, looping to the
@@ -93,8 +85,8 @@ export default function HeroVideoSlideshow() {
   ] as const;
   const allowed = useSyncExternalStore(subscribe, shouldPlay, () => false);
   const afterLoad = useSyncExternalStore(
-    subscribeToLoad,
-    hasLoaded,
+    subscribeToPageLoad,
+    hasPageLoaded,
     () => false,
   );
 
@@ -112,16 +104,14 @@ export default function HeroVideoSlideshow() {
   useEffect(() => {
     if (!allowed || !afterLoad) return;
 
-    // H.264 MP4 everywhere, never the VP9 WebM: Safari on macOS reports VP9
-    // support but decodes it in software on many Macs, which is what made the
-    // film stutter there. H.264 is hardware-decoded on every platform.
-    const ext = "mp4";
+    // Prefer the same hardware-decodable MP4 used on the product page so
+    // navigation can reuse it. WebM covers browsers without H.264 support.
     const bind = (video: HTMLVideoElement | null, slug: string) => {
-      const url = `/fragrances/${slug}/film.${ext}`;
-      if (video && !video.src.endsWith(url)) {
+      if (!video) return;
+      const format = video.canPlayType("video/mp4") ? "mp4" : "webm";
+      const url = fragranceFilmUrl(slug, format);
+      if (!video.src.endsWith(url)) {
         video.src = url;
-        // Tagged here rather than parsed back out of the src, which stopped
-        // matching when every film was renamed film.mp4.
         video.dataset.slug = slug;
         video.load();
       }
@@ -132,9 +122,6 @@ export default function HeroVideoSlideshow() {
     if (!active) return;
     // Normally already buffered by the idle slot; bound here on first load.
     bind(active, film.slug);
-    // Reused across slides, so rewind: without this a returning element
-    // resumes at the end of its last showing.
-    if (active.currentTime > 0) active.currentTime = 0;
     if (!paused)
       active.play().then(
         () => setBlocked(false),
@@ -198,18 +185,15 @@ export default function HeroVideoSlideshow() {
 
   const toggle = () => {
     const active = refs[slot].current;
-    setPaused((was) => {
-      const next = !was;
-      if (active) {
-        if (next) active.pause();
-        else
-          void active.play().then(
-            () => setBlocked(false),
-            () => setBlocked(true),
-          );
-      }
-      return next;
-    });
+    if (!active) return;
+    const shouldPause = !paused && !blocked;
+    setPaused(shouldPause);
+    if (shouldPause) active.pause();
+    else
+      void active.play().then(
+        () => setBlocked(false),
+        () => setBlocked(true),
+      );
   };
 
   const showPlayIcon = paused || blocked;
@@ -260,7 +244,12 @@ export default function HeroVideoSlideshow() {
               showing
                 ? (e) => {
                     const v = e.currentTarget;
-                    if (v.duration - v.currentTime <= FADE_MS / 1000) advance();
+                    const incoming = ready[slot === 0 ? 1 : 0];
+                    if (
+                      incoming === nextFilm.slug &&
+                      v.duration - v.currentTime <= FADE_MS / 1000
+                    )
+                      advance();
                   }
                 : undefined
             }

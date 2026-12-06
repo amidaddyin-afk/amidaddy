@@ -2,14 +2,10 @@
 /**
  * Turn a camera master into a web hero loop.
  *
- * The masters in productPics/Videos are 1080x1920 @ 50fps, 31-49 Mbps, with
- * stereo audio — 111-163 MB each. That is 10-15x over what a web hero needs and
- * would cost a shopper on mobile data minutes of waiting. This produces a
- * short, muted, 25fps loop in both WebM (small, modern browsers) and MP4
- * (Safari fallback) at roughly 1-2.5 MB per clip.
+ * This produces a short, muted, 720x1280 loop at 25fps for the homepage and
+ * product heroes. H.264 MP4 is the preferred copy and VP9 WebM is a fallback.
  *
- * Requires ffmpeg. Install it just for this run, without touching package.json:
- *   npm install --no-save ffmpeg-static
+ * Use FFmpeg on PATH, set FFMPEG_PATH to its executable, or install ffmpeg-static.
  *
  * Usage:
  *   node scripts/encode-product-video.mjs <input.mp4> <slug> [startSec] [durationSec]
@@ -35,38 +31,52 @@ if (!input || !slug) {
   process.exit(1);
 }
 
-let ffmpeg;
-try {
-  ffmpeg = (await import("ffmpeg-static")).default;
-} catch {
-  console.error("ffmpeg not found. Run: npm install --no-save ffmpeg-static");
-  process.exit(1);
-}
+const ffmpeg =
+  process.env.FFMPEG_PATH ??
+  (await import("ffmpeg-static").catch(() => null))?.default ??
+  "ffmpeg";
 
 const start = Number(startArg);
 const duration = Number(durArg);
-if (!Number.isFinite(start) || !Number.isFinite(duration) || duration <= 0) {
-  console.error("start and duration must be numbers, duration > 0");
+if (
+  !Number.isFinite(start) ||
+  start < 0 ||
+  !Number.isFinite(duration) ||
+  duration <= 0
+) {
+  console.error("start must be nonnegative and duration must be positive");
   process.exit(1);
 }
 
 const outBase = `public/fragrances/${slug}/film`;
 mkdirSync(dirname(outBase), { recursive: true });
 
-// 720x1280, not the master's 1080x1920: the hero panel is 51% of the viewport
-// on desktop and sits behind a scrim on mobile, so the extra rows were pure
-// bytes - halving the height cut each clip ~58% at SSIM 0.98 against the 1080p
-// encode. 25fps: the masters are 50fps, which doubles the bitrate for motion no one
-// perceives in a background loop. -an strips audio: a hero must be muted to
-// autoplay, so the audio track is pure waste.
+// The source is portrait. Keep the whole frame and spare video decoding and
+// download work by scaling it once, dropping unused audio and reducing to 25fps.
 const common = [
+  "-threads",
+  "4",
   "-ss",
   String(start),
-  "-t",
-  String(duration),
   "-i",
   input,
+  "-t",
+  String(duration),
+  "-map",
+  "0:v:0",
   "-an",
+  "-map_metadata",
+  "-1",
+  "-filter_threads",
+  "2",
+  "-vf",
+  "fps=25,scale=720:1280:flags=lanczos,setsar=1",
+  "-pix_fmt",
+  "yuv420p",
+  "-g",
+  "50",
+  "-threads",
+  "4",
 ];
 
 const run = (args, label) => {
@@ -81,51 +91,46 @@ const mb = (path) => `${(statSync(path).size / 1048576).toFixed(1)} MB`;
 
 console.log(`\n${slug}: ${input} @ ${start}s for ${duration}s`);
 
-// VP9. CRF 34 is visually clean for dark, grainy footage at this size; -b:v 0
-// makes CRF the sole quality target. row-mt speeds up encoding on all cores.
+// VP9 fallback. CRF is the quality target; row-mt keeps encoding practical.
 run(
   [
     ...common,
     "-c:v",
     "libvpx-vp9",
     "-crf",
-    "36",
+    "32",
     "-b:v",
     "0",
-    "-r",
-    "25",
-    "-vf",
-    "scale=720:1280",
     "-row-mt",
     "1",
     "-deadline",
     "good",
     "-cpu-used",
-    "2",
+    "3",
     `${outBase}.webm`,
   ],
   "webm",
 );
 
-// H.264 fallback for Safari. faststart moves the index to the front so playback
-// can begin before the whole file arrives.
+// H.264 for hardware decoding. Cap bitrate peaks and put the index first so
+// playback can begin before the whole file arrives.
 run(
   [
     ...common,
     "-c:v",
     "libx264",
     "-crf",
-    "28",
+    "23",
     "-preset",
-    "slow",
+    "medium",
     "-profile:v",
-    "main",
-    "-pix_fmt",
-    "yuv420p",
-    "-r",
-    "25",
-    "-vf",
-    "scale=720:1280",
+    "high",
+    "-level:v",
+    "3.1",
+    "-maxrate",
+    "1500k",
+    "-bufsize",
+    "2250k",
     "-movflags",
     "+faststart",
     `${outBase}.mp4`,

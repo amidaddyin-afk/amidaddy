@@ -1,6 +1,11 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
+import {
+  fragranceFilmUrl,
+  hasPageLoaded,
+  subscribeToPageLoad,
+} from "@/lib/fragrance-film";
 
 /**
  * True when it is reasonable to download an autoplaying background loop.
@@ -40,7 +45,7 @@ function shouldLoadVideo() {
  *  - `prefers-reduced-motion` — never load, never play.
  *  - Save-Data header or a 2g/slow-2g connection — never load. An autoplaying
  *    loop is not worth someone's data pack.
- *  - `preload="none"` until we decide to play, so it costs nothing otherwise.
+ *  - The initial page load finishes before the video starts downloading.
  *
  * Muted + playsInline + autoPlay is the only combination browsers will
  * autoplay; the audio track is stripped at encode time anyway.
@@ -55,8 +60,13 @@ export default function HeroVideo({
   const videoRef = useRef<HTMLVideoElement>(null);
   const [visible, setVisible] = useState(false);
   const allowed = useSyncExternalStore(subscribe, shouldLoadVideo, () => false);
+  const afterLoad = useSyncExternalStore(
+    subscribeToPageLoad,
+    hasPageLoaded,
+    () => false,
+  );
 
-  if (!allowed) return null;
+  if (!allowed || !afterLoad) return null;
 
   return (
     <video
@@ -75,8 +85,8 @@ export default function HeroVideo({
       onCanPlay={() => setVisible(true)}
       style={{ opacity: visible ? 1 : 0 }}
     >
-      <source src={`/fragrances/${slug}/film.webm`} type="video/webm" />
-      <source src={`/fragrances/${slug}/film.mp4`} type="video/mp4" />
+      <source src={fragranceFilmUrl(slug)} type="video/mp4" />
+      <source src={fragranceFilmUrl(slug, "webm")} type="video/webm" />
     </video>
   );
 }

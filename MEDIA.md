@@ -37,6 +37,8 @@ Product galleries can also be changed **without touching files**. In Admin, open
 | `film.mp4` + `film.webm`                         | The fragrance film                                    | Product page hero and homepage hero slideshow. Re-encode with `node scripts/encode-product-video.mjs`, which writes both files |
 | `heavenly/both-sizes-wide.webp`                  | Heavenly in 100 ml and 20 ml side by side             | Heavenly gallery, Shop page "20ml fragrances" band                                                                             |
 
+The homepage and individual fragrance pages use the same hero clips. After replacing the MP4 and WebM encodes, bump `FILM_VERSION` in `src/lib/fragrance-film.ts` so visitors fetch the updated files.
+
 ## Combos: `public/combos/`
 
 | File                                | Where it shows                                                          |
