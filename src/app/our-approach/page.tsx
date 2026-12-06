@@ -1,360 +1,216 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Photo from "@/components/Photo";
-import Reveal from "@/components/Reveal";
-import { listCatalogProducts, getCatalogProductBySlug } from "@/lib/catalog";
+import { catalogCardImage } from "@/features/catalog/photo-order";
+import { getCatalogProductBySlug, listCatalogProducts } from "@/lib/catalog";
 import { formatInr } from "@/lib/money";
 
 export const metadata: Metadata = {
-  title: "The Amidaddy Way",
+  title: "Our Approach",
   description:
-    "We don't follow the mood. We set it. Why Amidaddy makes fragrance on its own terms, and how to find the signature that fits you.",
+    "Learn how Amidaddy fragrances develop on skin, compare our four signatures, and choose between 20ml and 100ml.",
   alternates: { canonical: "/our-approach" },
 };
 
-/** Cached render rather than a Supabase read per visitor, matching /shop and
- *  the homepage. Admin edits clear it through revalidateStorefront(). */
 export const revalidate = 300;
 
-/**
- * Editorial order for the four signatures.
- *
- * Only the presentation lives here - copy lines that are a point of view, and
- * the accent colour sampled from each bottle's own glass. Everything factual
- * (name, scent family, notes, price, destination) is read from the catalog at
- * render time, so this never drifts from what the shop sells.
- */
-const VOICE: Record<
-  string,
-  { line: string; accent: string; shot: string; alt: string }
-> = {
-  coldwar: {
-    line: "Keep your cool.",
-    accent: "#4ec3e0",
-    shot: "/site/our-approach/20ml-coldwar.webp",
-    alt: "The Cold War 20ml bottle, pale blue glass with a black cap",
-  },
-  heavenly: {
-    line: "Make softness a statement.",
-    accent: "#e8c98a",
-    shot: "/site/our-approach/20ml-heavenly.webp",
-    alt: "The Heavenly 20ml bottle, warm cream glass with a black cap",
-  },
-  "old-love": {
-    line: "Leave a little mystery.",
-    accent: "#c8102e",
-    shot: "/site/our-approach/20ml-old-love.webp",
-    alt: "The Old Love 20ml bottle, deep red glass with a black cap",
-  },
-  billionaire: {
-    line: "Carry your confidence.",
-    accent: "#8a8f98",
-    shot: "/site/our-approach/20ml-billionaire.webp",
-    alt: "The Billionaire 20ml bottle, black glass with a black cap",
-  },
-};
-
-/** Reading order for section 4. Catalog order is sales-driven and would put
- *  the bestseller first; this is an editorial sequence, cool to warm. */
-const ORDER = ["coldwar", "heavenly", "old-love", "billionaire"];
+const SIGNATURE_ORDER = ["coldwar", "heavenly", "old-love", "billionaire"];
 
 export default async function OurApproachPage() {
-  const { products } = await listCatalogProducts({
-    page: 1,
-    pageSize: 48,
-    collection: "unisex",
-    inStock: "true",
-    sort: "newest",
+  const [{ products }, discovery] = await Promise.all([
+    listCatalogProducts({
+      page: 1,
+      pageSize: 48,
+      collection: "unisex",
+      inStock: "true",
+      sort: "newest",
+    }),
+    getCatalogProductBySlug("signature-combo-20ml"),
+  ]);
+  const signatures = SIGNATURE_ORDER.flatMap((slug) => {
+    const product = products.find((item) => item.slug === slug);
+    return product ? [product] : [];
   });
-
-  // Ordered, and filtered to what the catalog actually carries - if a product
-  // is delisted it drops out of the page rather than 404ing from a hard-coded
-  // link.
-  const signatures = ORDER.map((slug) =>
-    products.find((product) => product.slug === slug),
-  ).filter((product): product is NonNullable<typeof product> =>
-    Boolean(product && VOICE[product.slug]),
-  );
-
-  const discovery = await getCatalogProductBySlug("signature-combo-20ml");
-  const discoveryPrice = discovery?.variants?.find(
+  const discoveryPrice = discovery?.variants.find(
     (variant) => variant.name === "20ml",
   )?.pricePaise;
 
   return (
     <main data-surface="story" className="approach-page">
-      {/* 1. HERO */}
-      <section className="ap-hero">
-        <div className="ap-hero-inner">
+      <section className="ap-hero" aria-labelledby="approach-title">
+        <div className="ap-inner ap-hero-inner">
           <div className="ap-hero-copy">
-            <p className="ap-eyebrow">The Amidaddy Way</p>
-            <h1>
-              We don&rsquo;t follow the mood.
-              <span>We set it.</span>
-            </h1>
-            <p className="ap-hero-lede">
-              Fragrance is personal. It should say something about you.
-              We&rsquo;re building Amidaddy for people who choose their own
-              direction&mdash;and make their presence felt.
+            <p className="ap-eyebrow">Our approach</p>
+            <h1 id="approach-title">Find what feels like you.</h1>
+            <p>
+              Four unisex Eau de Parfums, each with a distinct character. Start
+              with the notes that draw you in, then see how the scent wears on
+              your skin.
             </p>
-            <div className="ap-hero-actions">
-              <Link href="/shop" className="ap-cta">
-                Find your signature
-              </Link>
+            <div className="ap-actions">
+              {signatures.length > 0 && (
+                <a href="#signatures" className="ap-cta">
+                  Compare the scents
+                </a>
+              )}
               <a href="#manifesto" className="ap-link">
-                Read our manifesto
+                How a scent develops
               </a>
             </div>
           </div>
 
-          <div className="ap-hero-media">
-            <picture>
-              <source
-                media="(min-width: 900px)"
-                type="image/avif"
-                srcSet="/site/our-approach/hero.avif"
-              />
-              <source
-                media="(min-width: 900px)"
-                type="image/webp"
-                srcSet="/site/our-approach/hero.webp"
-              />
-              <source
-                type="image/avif"
-                srcSet="/site/our-approach/hero-mobile.avif"
-              />
-              <source
-                type="image/webp"
-                srcSet="/site/our-approach/hero-mobile.webp"
-              />
-              {/* Plain <img>, not next/image: the two art directions both carry
-                  priority, so two next/image elements would preload both and
-                  download the unused one. <source media> fetches exactly one.
-                  width/height reserve the box so the hero contributes no CLS. */}
-              <img
-                src="/site/our-approach/hero.webp"
-                alt="The four Amidaddy 100ml fragrances - Old Love, Heavenly, Billionaire and Cold War - photographed together"
-                width={2200}
-                height={1274}
-                fetchPriority="high"
-                decoding="async"
-                className="ap-hero-img"
-              />
-            </picture>
-          </div>
+          <Photo
+            src="/site/shop/hero-glass-1360.webp"
+            alt="Old Love, Billionaire, Heavenly and Cold War 100ml bottles behind ribbed glass"
+            width={1360}
+            height={759}
+            preload
+            quality={90}
+            sizes="(max-width: 899px) 100vw, 62vw"
+            className="ap-hero-img"
+          />
         </div>
       </section>
 
-      {/* 2. MANIFESTO */}
-      <section className="ap-manifesto" id="manifesto">
-        <div className="ap-manifesto-inner">
-          <div className="ap-manifesto-head">
-            <p className="ap-eyebrow">Our manifesto</p>
-            <h2>The next move is ours.</h2>
-          </div>
-          <div className="ap-manifesto-body">
-            <p>
-              We didn&rsquo;t start Amidaddy to blend into the fragrance aisle.
-              We started it to bring our own point of view.
-            </p>
-            <p>
-              Our ambition is to challenge what people expect from a fragrance
-              brand: how it looks, how it speaks, and how it becomes part of
-              everyday life.
-            </p>
-            <p>
-              We want to make scents people choose for their character. Scents
-              that become part of someone&rsquo;s style. Scents that feel
-              personal before they ever become popular.
-            </p>
-            <p className="ap-manifesto-close">
-              Set your own mood.
-              <span>Leave your own impression.</span>
-            </p>
-          </div>
+      <section
+        className="ap-inner ap-wear ap-glass"
+        id="manifesto"
+        aria-labelledby="wear-title"
+      >
+        <figure className="ap-wear-photo">
+          <Photo
+            src="/fragrances/billionaire/20ml/studio.webp"
+            alt="Billionaire 20ml in its black bottle, surrounded by spices"
+            width={1024}
+            height={1024}
+            sizes="(max-width: 899px) 100vw, 40vw"
+          />
+          <figcaption>Billionaire &middot; 20ml Eau de Parfum</figcaption>
+        </figure>
+        <div className="ap-wear-copy">
+          <h2 id="wear-title">Give a fragrance time on your skin.</h2>
+          <p>
+            Try one scent at a time and check in with it over the course of a
+            wear.
+          </p>
+          <dl className="ap-notes">
+            <div>
+              <dt>Top notes</dt>
+              <dd>Notice what you smell first, just after spraying.</dd>
+            </div>
+            <div>
+              <dt>Heart notes</dt>
+              <dd>
+                Check back once the opening settles. This is where the
+                scent&rsquo;s main character comes through.
+              </dd>
+            </div>
+            <div>
+              <dt>Base notes</dt>
+              <dd>
+                Smell it again later in the day to see what lingers.
+                That&rsquo;s the dry-down.
+              </dd>
+            </div>
+          </dl>
         </div>
       </section>
 
-      {/* 3. THE PRODUCT */}
-      <section className="ap-product">
-        <div className="ap-product-inner">
-          <Reveal className="ap-product-media" variant="clip">
-            <Photo
-              src="/site/our-approach/macro.webp"
-              alt="Close detail of the Billionaire bottle: the black cap, the glass shoulder and the printed AD monogram"
-              width={1200}
-              height={1418}
-              sizes="(max-width: 899px) 100vw, 40vw"
-              className="ap-product-img"
-            />
-          </Reveal>
-          <div className="ap-product-copy">
-            <p className="ap-eyebrow">Beyond the first impression</p>
-            <h2>Presence starts with the details.</h2>
-            <p className="ap-lede">
-              A distinctive bottle catches your eye. The fragrance makes it
-              personal. Explore the notes, wear the scent, and discover how it
-              develops on your skin.
+      {signatures.length > 0 && (
+        <section
+          className="ap-inner ap-signatures"
+          id="signatures"
+          aria-labelledby="signatures-title"
+        >
+          <div className="ap-section-heading">
+            <h2 id="signatures-title">Four signatures to explore.</h2>
+            <p>
+              Start with the scent family and notes you&rsquo;re most drawn to.
             </p>
-            {/* Fine rules, not cards - three points that read as one thought. */}
-            <dl className="ap-points">
-              <div>
-                <dt>Character</dt>
-                <dd>Four scent identities, each with a different mood.</dd>
-              </div>
-              <div>
-                <dt>Choice</dt>
-                <dd>
-                  Fresh, floral, amber and woody directions. Choose what draws
-                  you in.
-                </dd>
-              </div>
-              <div>
-                <dt>Everyday presence</dt>
-                <dd>Discover in 20ml. Make room for 100ml.</dd>
-              </div>
-            </dl>
           </div>
-        </div>
-      </section>
+          <ul className="ap-grid">
+            {signatures.map((product) => {
+              const size = product.variants.some(
+                (variant) =>
+                  variant.name === "100ml" &&
+                  variant.active &&
+                  variant.stock > variant.reserved,
+              )
+                ? "100ml"
+                : "20ml";
+              return (
+                <li key={product.id} className="ap-glass">
+                  <Link
+                    href={`/products/${product.slug}?size=${size}`}
+                    className="ap-card"
+                  >
+                    <span className="ap-card-media">
+                      <Photo
+                        src={catalogCardImage(product, size)}
+                        alt={`${product.name} ${size} bottle`}
+                        fill
+                        sizes="(max-width: 599px) 50vw, (max-width: 899px) 45vw, 24vw"
+                        className="object-cover"
+                      />
+                    </span>
+                    <div className="ap-card-copy">
+                      <p className="ap-eyebrow">{product.profile}</p>
+                      <h3>{product.name}</h3>
+                      <p>{product.notes}</p>
+                      <span className="ap-card-link">
+                        Explore {product.name}{" "}
+                        <span aria-hidden="true">&#8599;</span>
+                      </span>
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
-      {/* 4. THE COLLECTION */}
-      <section className="ap-collection">
-        <div className="ap-collection-head">
-          <p className="ap-eyebrow">Four scents. Four points of view.</p>
-          <h2>Which side of you shows up today?</h2>
-        </div>
-        <ul className="ap-grid">
-          {signatures.map((product, index) => {
-            const voice = VOICE[product.slug];
-            return (
-              <Reveal
-                as="li"
-                key={product.id}
-                index={index}
-                className="ap-card"
-              >
-                {/* The accent is set on the link rather than the Reveal
-                    wrapper: Reveal is a shared motion component with a fixed
-                    prop list, and widening it for one page's decoration is the
-                    wrong trade. The custom property still cascades to the whole
-                    card from here. */}
-                <Link
-                  href={`/products/${product.slug}`}
-                  style={
-                    { "--card-accent": voice.accent } as React.CSSProperties
-                  }
-                >
-                  <span className="ap-card-media">
-                    <Photo
-                      src={voice.shot}
-                      alt={voice.alt}
-                      width={900}
-                      height={1125}
-                      loading="lazy"
-                      sizes="(max-width: 639px) 50vw, (max-width: 1023px) 45vw, 23vw"
-                      className="ap-card-img"
-                    />
-                  </span>
-                  <span className="ap-card-body">
-                    <h3>{product.name}</h3>
-                    <p className="ap-card-line">{voice.line}</p>
-                    <p className="ap-card-notes">
-                      <span className="ap-card-family">{product.profile}</span>
-                      {product.notes}
-                    </p>
-                    <span className="ap-card-cta">Explore {product.name}</span>
-                  </span>
-                </Link>
-              </Reveal>
-            );
-          })}
-        </ul>
-      </section>
-
-      {/* 5. THE WEARER */}
-      <section className="ap-wearer">
-        <div className="ap-wearer-inner">
-          <div className="ap-wearer-copy">
-            <h2>
-              Your signature.
-              <span>Your terms.</span>
-            </h2>
-            <p>
-              There is no single way to wear Amidaddy. Choose the scent that
-              fits your mood, then make it part of your day.
-            </p>
-            <p>
-              Start small. Switch things up. Stay with a favourite. The choice
-              is yours.
-            </p>
-            <Link href="/shop#20ml" className="ap-link ap-link--lead">
-              Explore the sizes
-            </Link>
-          </div>
-          <Reveal className="ap-wearer-media" variant="clip">
-            <Photo
-              src="/site/our-approach/sizes.webp"
-              alt="The Heavenly 20ml bottle standing beside the 100ml bottle, showing the difference in size"
-              width={1800}
-              height={1013}
-              loading="lazy"
-              sizes="(max-width: 899px) 100vw, 55vw"
-              className="ap-wearer-img"
-            />
-          </Reveal>
-        </div>
-      </section>
-
-      {/* 6. DISCOVERY */}
-      <section className="ap-discovery">
-        <div className="ap-discovery-inner">
-          <Reveal className="ap-discovery-media" variant="clip">
-            <Photo
-              src="/site/our-approach/discovery-set.webp"
-              alt="The four 20ml bottles of the discovery set: Old Love, Heavenly, Billionaire and Cold War"
-              width={1600}
-              height={1434}
-              loading="lazy"
-              sizes="(max-width: 899px) 100vw, 48vw"
-              className="ap-discovery-img"
-            />
-          </Reveal>
-          <div className="ap-discovery-copy">
-            <h2>
-              Meet all four.
-              <span>Choose your own favourite.</span>
-            </h2>
-            <p>
-              Explore Cold War, Heavenly, Old Love and Billionaire in the four
-              &times; 20ml discovery set. Give each one its moment.
-            </p>
+      <section
+        className="ap-inner ap-formats ap-glass"
+        aria-labelledby="formats-title"
+      >
+        <div className="ap-formats-copy">
+          <h2 id="formats-title">Choose a size for how you wear it.</h2>
+          <dl className="ap-notes">
+            <div>
+              <dt>20ml</dt>
+              <dd>
+                Try a scent over several wears or keep a smaller bottle in your
+                bag.
+              </dd>
+            </div>
+            <div>
+              <dt>100ml</dt>
+              <dd>Keep your favourite on hand for regular wear.</dd>
+            </div>
+          </dl>
+          <div className="ap-actions">
             {discovery && (
-              <Link
-                href={`/products/${discovery.slug}`}
-                className="ap-cta ap-cta--quiet"
-              >
-                Explore the discovery set
-                {/* Price read from the catalog, never hard-coded, and omitted
-                    entirely if the variant has no price rather than guessing. */}
+              <Link href={`/products/${discovery.slug}`} className="ap-cta">
+                Try all four in 20ml
                 {typeof discoveryPrice === "number" && (
                   <span>{formatInr(discoveryPrice)}</span>
                 )}
               </Link>
             )}
+            <Link href="/shop#100ml" className="ap-link">
+              Shop 100ml bottles
+            </Link>
           </div>
         </div>
-      </section>
-
-      {/* 7. CLOSING */}
-      <section className="ap-close">
-        <div className="ap-close-inner">
-          <h2>Make your presence felt.</h2>
-          <p>Four fragrances. Your next signature.</p>
-          <Link href="/shop" className="ap-cta ap-cta--invert">
-            Explore Amidaddy
-          </Link>
-        </div>
+        <Photo
+          src="/combos/discovery-4x20ml/pack.webp"
+          alt="The four Amidaddy 20ml bottles in the discovery set"
+          width={1891}
+          height={2364}
+          sizes="(max-width: 899px) 100vw, 34vw"
+          className="ap-formats-photo"
+        />
       </section>
     </main>
   );

@@ -11,549 +11,264 @@
   overflow: hidden;
 }
 
-/* ---- /our-approach (§14.1) ----
-   A brand manifesto, not an information page. Charcoal and warm ivory
-   alternate down the page so each section reads as a deliberate change of
-   voice; the bottles carry the only saturated colour.
-
-   These tones are local to this page. The house palette is pure #000/#fff,
-   which is right for the product grid but too hard for long-form reading -
-   a full-black panel behind ivory body copy is the contrast problem this
-   redesign exists to fix. Scoping them here keeps the shop and footer
-   untouched. */
+/* ---- Our Approach ---- */
 .approach-page {
-  --ap-ivory: #f4efe7;
-  --ap-ivory-deep: #ece5da;
-  --ap-ink: #23201c;
-  --ap-ink-muted: #5c554c;
-  --ap-char: #1b1e1f;
-  --ap-char-fg: #f2efe9;
-  --ap-char-muted: #a9a49c;
+  --ap-ink: #23332e;
+  --ap-muted: #45564e;
+  --ap-edge: rgb(40 60 51 / 0.21);
+  --ap-paper: #f1f5ed;
   --ap-gutter: clamp(1.25rem, 4vw, 2.5rem);
-  --ap-max: 1400px;
-  background: var(--ap-ivory);
+  display: grid;
+  gap: clamp(2.5rem, 6vw, 6rem);
+  padding-block-end: clamp(3rem, 7vw, 7rem);
+  background: linear-gradient(155deg, #dce7e1, #f4f6f0 58rem, #e7eee9);
   color: var(--ap-ink);
 }
-.approach-page section {
-  padding-inline: var(--ap-gutter);
+
+.ap-inner {
+  width: min(calc(100% - 2 * var(--ap-gutter)), 1400px);
+  margin-inline: auto;
 }
-.approach-page h1,
-.approach-page h2,
-.approach-page h3 {
-  color: inherit;
-  letter-spacing: -0.025em;
+
+.approach-page :is(h1, h2, h3) {
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
-/* Every headline sets a second line as its own block. The pairs are written
-   as two sentences and the rhythm is the point, so they never share a line. */
-.approach-page h1 span,
-.approach-page h2 span,
-.ap-manifesto-close span {
-  display: block;
-}
-.ap-eyebrow {
-  font-size: 0.7rem;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--ap-ink-muted);
+
+.approach-page h2 {
+  font-size: clamp(2.15rem, 4.1vw, 3.8rem);
 }
 
-/* --- shared controls --- */
-.ap-cta,
-.ap-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  min-height: 44px;
-  font-size: 0.8rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  transition:
-    background-color 180ms ease,
-    color 180ms ease,
-    border-color 180ms ease,
-    text-decoration-color 180ms ease;
-}
-.ap-cta {
-  padding: 0.9rem 2rem;
-  background: var(--ap-ink);
-  color: var(--ap-ivory);
-  border: 1px solid var(--ap-ink);
-}
-/* Hover lightens the fill and keeps the ivory label. Inverting to an ivory
-   fill would drop an ivory label to 1:1 - the failure this codebase has hit
-   before, so no hover on this page ever swaps which colour carries the text. */
-.ap-cta:hover,
-.ap-cta:focus-visible {
-  background: #3d3830;
-  border-color: #3d3830;
-}
-.ap-cta span {
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
-  opacity: 0.75;
-}
-.ap-cta--quiet {
-  background: transparent;
-  color: var(--ap-ink);
-}
-.ap-cta--quiet:hover,
-.ap-cta--quiet:focus-visible {
-  background: var(--ap-ink);
-  color: var(--ap-ivory);
-}
-.ap-cta--invert {
-  background: var(--ap-char-fg);
-  color: var(--ap-char);
-  border-color: var(--ap-char-fg);
-}
-.ap-cta--invert:hover,
-.ap-cta--invert:focus-visible {
-  background: #ffffff;
-  border-color: #ffffff;
-  color: var(--ap-char);
-}
-/* The rule is drawn by the text, not the box: a border-bottom on an
-   inline-flex link sits on the padded box and runs past the words. */
-.ap-link {
-  color: var(--ap-ink-muted);
-  text-decoration: underline;
-  text-decoration-color: rgb(35 32 28 / 0.3);
-  text-underline-offset: 0.45em;
-  text-decoration-thickness: 1px;
-}
-.ap-link:hover,
-.ap-link:focus-visible {
-  color: var(--ap-ink);
-  text-decoration-color: var(--ap-ink);
-}
-.ap-link--lead {
-  margin-top: 1.75rem;
+.approach-page p,
+.approach-page dd {
+  color: var(--ap-muted);
+  line-height: 1.65;
 }
 
-/* --- 1. hero --- */
+.approach-page .ap-eyebrow,
+.ap-notes dt {
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
 .ap-hero {
-  background: var(--ap-ivory);
-  padding-block: clamp(2.5rem, 6vw, 4rem);
+  color: var(--ap-paper);
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 1.65rem,
+      rgb(233 248 240 / 0.065) 1.65rem 1.72rem,
+      transparent 1.72rem 1.8rem
+    ),
+    radial-gradient(ellipse at 82% 6%, #46534a, transparent 57%),
+    linear-gradient(115deg, #101a19 15%, #243633 100%);
 }
+
 .ap-hero-inner {
-  max-width: var(--ap-max);
-  margin-inline: auto;
   display: grid;
-  gap: clamp(1.75rem, 4vw, 3.5rem);
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.6fr);
   align-items: center;
+  gap: clamp(1.5rem, 4vw, 4.75rem);
+  padding-block: clamp(2rem, 5vw, 5rem);
 }
+
 .ap-hero h1 {
-  margin: 1rem 0 0;
-  /* Capped at 2.9rem. The vw term kept growing the type past the fixed 34rem
-     copy column, so at 1440px+ "We don't follow the mood." needed a third
-     line while the column itself stopped widening. */
-  font-size: clamp(2.1rem, 3.2vw, 2.9rem);
-  line-height: 1.1;
+  margin-block: 0.5rem 0.85rem;
+  font-size: clamp(2.8rem, 5.2vw, 5.65rem);
+  line-height: 0.98;
 }
-.ap-hero-lede {
-  margin-top: 1.25rem;
-  max-width: 42ch;
-  color: var(--ap-ink-muted);
-  font-size: clamp(0.98rem, 1.15vw, 1.1rem);
-  line-height: 1.7;
+
+.ap-hero p {
+  max-width: 37ch;
+  color: #d4ded8;
 }
-.ap-hero-actions {
-  margin-top: clamp(1.5rem, 3vw, 2rem);
+
+.ap-hero-img {
+  width: 100%;
+  height: auto;
+  border: 1px solid rgb(225 241 233 / 0.35);
+  padding: clamp(0.25rem, 0.6vw, 0.5rem);
+  background: rgb(240 255 248 / 0.09);
+  box-shadow: 0 18px 45px rgb(10 23 20 / 0.23);
+}
+
+.ap-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem 1.5rem;
-}
-/* The hero and discovery photographs were shot on a cool lilac sweep, which
-   sits badly against the warm ivory page. Recolouring the photograph would
-   shift the bottle glass with it, so instead each sits on its own neutral
-   panel: the mismatch then reads as a deliberate frame rather than a
-   background that failed to match. */
-.ap-hero-img {
-  display: block;
-  width: 100%;
-  height: auto;
-  background: #eceaf0;
+  gap: 0.65rem 1.2rem;
+  margin-top: 1.35rem;
 }
 
-@media (min-width: 1100px) {
-  .ap-hero-inner {
-    /* Copy left, photograph right. 30rem, not 26rem: at 26rem "We don't
-       follow the mood." broke onto three lines and the headline read as four
-       short stubs. */
-    grid-template-columns: minmax(26rem, 34rem) minmax(0, 1fr);
-    align-items: center;
-  }
-  /* The photograph keeps its own aspect ratio and the copy column centres
-     against it. Both alternatives were tried and both failed the brief's
-     "never crop away a bottle" rule:
-
-     - A min-height on the row with a contained image left the hero mostly
-       empty at 900-1200px, where the copy is tall and the photograph short.
-     - `cover` filled the box but sliced the group: at 900px only two bottles
-       survived. The column swings from roughly 1:1 to 2:1 across the desktop
-       range while the photograph is fixed at 1.73:1, so no object-position is
-       safe, and a tighter crop only moves the ratio from 1.73 to 1.63.
-
-     Letting the ratio decide costs some height at narrow widths, which the
-     min-height on the copy column below absorbs. */
-  .ap-hero-copy {
-    min-height: 420px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-  .ap-hero-media {
-    display: flex;
-    justify-content: flex-end;
-  }
-  .ap-hero-img {
-    max-height: 560px;
-    width: auto;
-    margin-inline-start: auto;
-  }
-}
-/* Below 1100px the hero stacks: copy above, photograph below. The side-by-side
-   split needs about 30rem for the headline, which on a 900-1080px viewport
-   leaves the photograph a column so narrow that a 1.73:1 image renders barely
-   180px tall and the section looks broken. Stacking gives the photograph the
-   full width instead.
-
-   Nothing is overlaid on the bottles at any width, so no label is ever
-   obscured. */
-@media (max-width: 1099px) {
-  .ap-hero-img {
-    max-height: clamp(240px, 30vw, 320px);
-    object-fit: contain;
-    object-position: center;
-  }
-}
-
-/* --- 2. manifesto: ivory, typography only, no photograph --- */
-.ap-manifesto {
-  background: var(--ap-ivory-deep);
-  padding-block: clamp(3.5rem, 9vw, 7rem);
-  scroll-margin-top: 6rem;
-}
-.ap-manifesto-inner {
-  max-width: var(--ap-max);
-  margin-inline: auto;
-  display: grid;
-  gap: clamp(1.75rem, 4vw, 3rem);
-}
-.ap-manifesto h2 {
-  font-size: clamp(2rem, 4.4vw, 3.4rem);
-  line-height: 1.08;
-  margin-top: 0.85rem;
-}
-.ap-manifesto-body p {
-  max-width: 58ch;
-  margin-bottom: 1.35rem;
-  color: var(--ap-ink-muted);
-  font-size: clamp(1rem, 1.15vw, 1.1rem);
-  line-height: 1.8;
-}
-.ap-manifesto-close {
-  margin-top: 2.25rem;
-  padding-top: 1.75rem;
-  border-top: 1px solid rgb(35 32 28 / 0.15);
-  color: var(--ap-ink);
-  font-size: clamp(1.15rem, 1.9vw, 1.5rem);
-  line-height: 1.35;
-}
-@media (min-width: 900px) {
-  /* Asymmetric: a wide heading column against a narrower reading column, so
-     the prose keeps a comfortable measure instead of running the full width. */
-  .ap-manifesto-inner {
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-    gap: clamp(3rem, 7vw, 6rem);
-  }
-  .ap-manifesto-head {
-    position: sticky;
-    top: 7rem;
-    align-self: start;
-  }
-}
-
-/* --- 3. the product --- */
-.ap-product {
-  background: var(--ap-ivory);
-  padding-block: clamp(3.5rem, 9vw, 7rem);
-}
-.ap-product-inner {
-  max-width: var(--ap-max);
-  margin-inline: auto;
-  display: grid;
-  gap: clamp(2rem, 5vw, 4rem);
+.ap-cta,
+.ap-link {
+  display: inline-flex;
+  min-height: 44px;
   align-items: center;
-}
-.ap-product h2 {
-  font-size: clamp(1.9rem, 3.6vw, 2.8rem);
-  margin-top: 0.85rem;
-}
-.ap-lede {
-  margin-top: 1.1rem;
-  max-width: 48ch;
-  color: var(--ap-ink-muted);
-  line-height: 1.75;
-}
-.ap-product-img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-/* Fine rules, not boxed cards. */
-.ap-points {
-  margin-top: 2.5rem;
-  border-top: 1px solid rgb(35 32 28 / 0.15);
-}
-.ap-points > div {
-  display: grid;
-  gap: 0.35rem;
-  padding: 1.15rem 0;
-  border-bottom: 1px solid rgb(35 32 28 / 0.15);
-}
-.ap-points dt {
-  font-size: 0.72rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--ap-ink);
-}
-.ap-points dd {
-  margin: 0;
-  color: var(--ap-ink-muted);
-  line-height: 1.6;
-}
-@media (min-width: 900px) {
-  .ap-product-inner {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
-  }
-  .ap-points > div {
-    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
-    gap: 1.5rem;
-    align-items: baseline;
-  }
+  gap: 0.65rem;
+  font-size: 0.85rem;
 }
 
-/* --- 4. the collection --- */
-.ap-collection {
-  background: var(--ap-char);
-  color: var(--ap-char-fg);
-  padding-block: clamp(3.5rem, 9vw, 7rem);
+.ap-cta {
+  padding: 0.65rem 1rem;
+  background: var(--ap-ink);
+  color: var(--ap-paper);
 }
-.ap-collection .ap-eyebrow {
-  color: var(--ap-char-muted);
+
+.ap-cta:hover {
+  background: #354b43;
 }
-.ap-collection-head {
-  max-width: var(--ap-max);
-  margin: 0 auto clamp(2.5rem, 6vw, 4rem);
+
+.ap-hero .ap-cta {
+  background: #e0e9e1;
+  color: #13201d;
 }
-.ap-collection h2 {
-  margin-top: 0.85rem;
-  font-size: clamp(1.9rem, 4vw, 3rem);
+
+.ap-hero .ap-cta:hover {
+  background: var(--ap-paper);
 }
-.ap-grid {
-  max-width: var(--ap-max);
-  margin-inline: auto;
-  display: grid;
-  /* 2x2 on a phone, four columns from 1024px. minmax(0, 1fr) lets a column
-     shrink below its content rather than widening the row past the page. */
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(1rem, 2.5vw, 2rem);
-  list-style: none;
-  padding: 0;
-}
-.ap-card a {
-  display: grid;
-  gap: 0.9rem;
-  height: 100%;
-  color: inherit;
-}
-.ap-card-media {
-  display: block;
-  overflow: hidden;
-  background: #222627;
-}
-.ap-card-img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
-  transition: transform 220ms ease;
-}
-/* Hover only where hovering exists, and only a very slight scale. */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .ap-card a:hover .ap-card-img,
-  .ap-card a:focus-visible .ap-card-img {
-    transform: scale(1.03);
-  }
-}
-.ap-card-body {
-  display: block;
-  /* The bottle's own glass colour, as a hairline only. */
-  border-top: 2px solid var(--card-accent, var(--ap-char-muted));
-  padding-top: 0.85rem;
-}
-.ap-card h3 {
-  font-size: clamp(1.05rem, 1.6vw, 1.3rem);
-}
-.ap-card-line {
-  margin-top: 0.3rem;
-  color: var(--ap-char-fg);
-  font-size: 0.95rem;
-}
-.ap-card-notes {
-  margin-top: 0.55rem;
-  color: var(--ap-char-muted);
-  font-size: 0.78rem;
-  line-height: 1.55;
-}
-.ap-card-family {
-  display: block;
-  color: var(--card-accent, var(--ap-char-fg));
-  font-size: 0.68rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  margin-bottom: 0.3rem;
-}
-.ap-card-cta {
-  display: inline-block;
-  margin-top: 0.9rem;
-  font-size: 0.72rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+
+.ap-link {
   text-decoration: underline;
-  text-decoration-color: rgb(242 239 233 / 0.35);
-  text-underline-offset: 0.4em;
-}
-.ap-card a:hover .ap-card-cta,
-.ap-card a:focus-visible .ap-card-cta {
-  text-decoration-color: var(--ap-char-fg);
-}
-@media (min-width: 1024px) {
-  .ap-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+  text-underline-offset: 0.25em;
 }
 
-/* --- 5. the wearer --- */
-.ap-wearer {
-  background: var(--ap-ivory);
-  padding-block: clamp(3.5rem, 9vw, 7rem);
+.ap-glass {
+  border: 1px solid var(--ap-edge);
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 1.55rem,
+      rgb(98 129 112 / 0.045) 1.55rem 1.6rem,
+      transparent 1.6rem 1.65rem
+    ),
+    linear-gradient(135deg, rgb(251 254 250 / 0.88), rgb(232 243 236 / 0.76));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 18px 45px rgb(41 62 52 / 0.06);
 }
-.ap-wearer-inner {
-  max-width: var(--ap-max);
-  margin-inline: auto;
+
+.ap-wear,
+.ap-formats {
   display: grid;
-  gap: clamp(2rem, 5vw, 4rem);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   align-items: center;
+  gap: clamp(1.5rem, 5vw, 5rem);
+  padding: clamp(1rem, 4vw, 3.5rem);
 }
-.ap-wearer h2 {
-  font-size: clamp(1.9rem, 4vw, 3rem);
-  line-height: 1.1;
-}
-.ap-wearer p {
-  margin-top: 1.1rem;
-  max-width: 44ch;
-  color: var(--ap-ink-muted);
-  line-height: 1.75;
-}
-.ap-wearer-img,
-.ap-discovery-img {
-  display: block;
+
+.ap-wear-photo img {
   width: 100%;
   height: auto;
 }
-.ap-discovery-img {
-  background: #eceaf0;
-}
-@media (min-width: 900px) {
-  .ap-wearer-inner {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
-  }
+
+.ap-wear-photo figcaption {
+  margin-top: 0.55rem;
+  color: var(--ap-muted);
+  font-size: 0.8rem;
 }
 
-/* --- 6. discovery --- */
-.ap-discovery {
-  background: var(--ap-ivory-deep);
-  padding-block: clamp(3.5rem, 9vw, 7rem);
+.ap-wear h2 + p,
+.ap-section-heading h2 + p {
+  margin-top: 0.75rem;
 }
-.ap-discovery-inner {
-  max-width: var(--ap-max);
-  margin-inline: auto;
+
+.ap-notes {
+  margin-top: clamp(1rem, 2.6vw, 2rem);
+}
+
+.ap-notes > div {
   display: grid;
-  gap: clamp(2rem, 5vw, 4rem);
-  align-items: center;
-}
-.ap-discovery h2 {
-  font-size: clamp(1.9rem, 4vw, 3rem);
-  line-height: 1.1;
-}
-.ap-discovery p {
-  margin-top: 1.1rem;
-  max-width: 44ch;
-  color: var(--ap-ink-muted);
-  line-height: 1.75;
-}
-.ap-discovery .ap-cta {
-  margin-top: 1.75rem;
-}
-@media (min-width: 900px) {
-  .ap-discovery-inner {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
-  }
+  grid-template-columns: minmax(5rem, 0.35fr) minmax(0, 1fr);
+  gap: 0.65rem 1rem;
+  padding-block: 0.8rem;
+  border-top: 1px solid var(--ap-edge);
 }
 
-/* --- 7. closing --- */
-.ap-close {
-  background: var(--ap-char);
-  color: var(--ap-char-fg);
-  padding-block: clamp(3rem, 7vw, 5rem);
+.ap-notes dt {
+  padding-top: 0.2rem;
 }
-.ap-close-inner {
-  max-width: var(--ap-max);
-  margin-inline: auto;
+
+.ap-section-heading {
+  margin-bottom: clamp(1rem, 3vw, 1.8rem);
+}
+
+.ap-grid {
   display: grid;
-  gap: 0.85rem;
-  justify-items: start;
-}
-.ap-close h2 {
-  font-size: clamp(1.8rem, 3.6vw, 2.8rem);
-}
-.ap-close p {
-  color: var(--ap-char-muted);
-}
-.ap-close .ap-cta {
-  margin-top: 1rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.6rem, 1.5vw, 1.3rem);
 }
 
-/* One-time hero entrance: opacity plus a short rise, small stagger. It runs
-   from a transformed state to the resting one, so if it never runs the hero
-   is simply already in place - content never depends on the animation. */
-@media (prefers-reduced-motion: no-preference) {
-  .ap-hero-copy > * {
-    animation: ap-enter 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-  .ap-hero-copy > h1 {
-    animation-delay: 80ms;
-  }
-  .ap-hero-copy > .ap-hero-lede {
-    animation-delay: 160ms;
-  }
-  .ap-hero-copy > .ap-hero-actions {
-    animation-delay: 240ms;
-  }
+.ap-card {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
 }
-@keyframes ap-enter {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
+
+.ap-card-media {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  background: #d7e0da;
+}
+
+.ap-card-copy {
+  display: grid;
+  flex: 1;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0.45rem;
+  padding: clamp(0.7rem, 1.7vw, 1.25rem);
+}
+
+.ap-card h3 {
+  font-size: clamp(1.5rem, 2.65vw, 2.7rem);
+}
+
+.ap-card-copy > p:not(.ap-eyebrow),
+.ap-card-link {
+  font-size: 0.85rem;
+}
+
+.ap-card-link {
+  padding-top: 0.35rem;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.ap-card:focus-visible {
+  outline-offset: 3px;
+}
+
+.ap-formats {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+}
+
+.ap-formats-photo {
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 899px) {
+  .ap-hero-inner,
+  .ap-wear,
+  .ap-formats {
+    grid-template-columns: minmax(0, 1fr);
   }
-  to {
-    opacity: 1;
-    transform: none;
+
+  .ap-wear-copy {
+    grid-row: 1;
+  }
+
+  .ap-wear-photo,
+  .ap-formats-photo {
+    width: min(100%, 30rem);
+  }
+
+  .ap-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
