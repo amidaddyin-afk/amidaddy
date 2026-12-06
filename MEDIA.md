@@ -67,7 +67,9 @@ The homepage has its **own copies** of its editorial photos, so replacing one ch
 | `certifications/*.png`                                                   | Certification badges. Rebuilt by `node scripts/build-certification-badges.mjs`            |
 | `preview-cinematic/*`                                                    | Internal `/preview/cinematic` design page only                                            |
 
-`public/og.png` (the link-preview image for social media) and `public/llms.txt` stay at the top level, where crawlers expect them.
+The default link preview uses `public/site/brand/amidaddy-glass-collection-share.jpg`. To refresh it, export a 1200 × 630 JPEG with a new filename and update `collectionShareImage` in `src/app/layout.tsx`. Sharing apps may cache the old preview until they fetch the page again.
+
+`public/llms.txt` stays at the top level.
 
 ## Not on the site
 

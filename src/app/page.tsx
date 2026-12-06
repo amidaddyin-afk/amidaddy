@@ -131,7 +131,7 @@ export default async function Home() {
               "@type": "Organization",
               name: "Amidaddy Perfumes",
               url: siteUrl,
-              logo: `${siteUrl}/og.png`,
+              logo: `${siteUrl}/site/brand/amidaddy-ad-signature-mark.png`,
               email: "support@amidaddy.in",
             },
             {

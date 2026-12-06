@@ -28,6 +28,14 @@ const sans = Jost({
   weight: ["300", "400", "500"],
 });
 
+const collectionShareImage = {
+  url: "/site/brand/amidaddy-glass-collection-share.jpg",
+  width: 1200,
+  height: 630,
+  type: "image/jpeg",
+  alt: "Old Love, Billionaire, Heavenly, and Cold War perfume bottles behind ribbed glass",
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
@@ -42,15 +50,13 @@ export const metadata: Metadata = {
     title: "Amidaddy Perfumes · Presence, before words",
     description: "Four unisex signatures. Find the scent that feels like you.",
     siteName: "Amidaddy Perfumes",
-    images: [
-      { url: "/og.png", width: 1200, height: 800, alt: "Amidaddy Perfumes" },
-    ],
+    images: [collectionShareImage],
   },
   twitter: {
     card: "summary_large_image",
     title: "Amidaddy Perfumes · Presence, before words",
     description: "Four unisex signatures. Find the scent that feels like you.",
-    images: ["/og.png"],
+    images: [{ url: collectionShareImage.url, alt: collectionShareImage.alt }],
   },
 };
 
