@@ -16,7 +16,7 @@ Tips:
 
 - **Format.** Export as `.webp` at 2400 px on the longest side or smaller. [Squoosh](https://squoosh.app) converts a JPG or PNG to WebP in the browser.
 - **Match the shape.** Portrait slots need portrait photos, wide slots need wide ones, or the photo gets cropped.
-- **`.avif` twins.** The Shop and Our Approach heroes each have a `.webp` _and_ an `.avif`, and browsers show the `.avif` first. Replace both, or delete the `.avif`, or the old photo keeps showing.
+- **`.avif` twins.** The Our Approach hero has a `.webp` and an `.avif`. Replace both so browsers see the same photo.
 - **Blur placeholder.** While a photo loads, a tiny blurred preview of the _old_ photo flashes briefly. Run `node scripts/optimize-images.mjs` to refresh it (optional).
 - **Old version still showing after deploy?** That is the image cache. Give the file a new name and update the path in the code, or ask a developer.
 
@@ -57,7 +57,7 @@ The homepage has its **own copies** of its editorial photos, so replacing one ch
 | `home/story-<fragrance>.webp` + `-mobile.webp`                           | Homepage "A closer look at each one" bands (desktop / phone)                              |
 | `home/composition.webp` + `-mobile.webp`                                 | Homepage "Every detail, considered."                                                      |
 | `home/closing.webp` + `-mobile.webp`                                     | Homepage final "Your next signature starts here."                                         |
-| `shop/hero-desktop`, `hero-mobile`, `hero-narrow` (`.webp` + `.avif`)    | Shop page hero                                                                            |
+| `shop/hero-glass-1360.webp` and `shop/hero-glass-720.webp`               | Shop hero, with two widths of the same four-bottle photograph                             |
 | `our-approach/*` (`.webp` + `.avif`)                                     | Our Approach page: `hero`, `macro`, `sizes`, `discovery-set`, `20ml-<fragrance>`          |
 | `scent-school/*.webp`                                                    | Scent School lesson photos                                                                |
 | `scent-school/film/<chapter>-desktop / -mobile` (`.mp4` + `.jpg` poster) | Scent School scroll films. Re-encode with `node scripts/encode-scent-school.mjs`          |

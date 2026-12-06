@@ -89,7 +89,7 @@ export default async function ShopPage({
     {
       id: "100ml",
       size: "100ml",
-      backdrop: "/fragrances/billionaire/100ml/glass-wide.webp",
+      backdrop: "/site/shop/hero-glass-720.webp",
       align: "left",
       eyebrow: "The full ritual",
       jumpLabel: "100ml fragrances",
@@ -110,7 +110,7 @@ export default async function ShopPage({
     },
     {
       id: "pack-of-4",
-      backdrop: "/combos/collection-4x100ml/pack.webp",
+      backdrop: "/combos/discovery-4x20ml/pack.webp",
       align: "left",
       eyebrow: "The complete discovery wardrobe",
       jumpLabel: "Discovery sets",
