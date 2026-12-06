@@ -212,15 +212,7 @@ export default function ProductDetail({
   const activeImages = productGalleryImages(product, size);
   const hasHeroFilm = VIDEO_SLUGS.includes(product.slug);
   const addButtonRef = useRef<HTMLButtonElement>(null);
-  const glassFrame = `/fragrances/${product.slug}/100ml/glass`;
-  const wideGlassImage = `${glassFrame}-wide.webp`;
-  // The square lead shot is framed for cards. Its wide companion leaves room
-  // for the hero copy and keeps the cap and base in frame on desktop.
-  const heroImage =
-    activeImages[0] === `${glassFrame}.webp` &&
-    activeImages.includes(wideGlassImage)
-      ? wideGlassImage
-      : activeImages[0];
+  const heroImage = activeImages[0];
   // The gallery shows ONLY frames of the size currently selected.
   //
   // Padding the size's own frames with "unclaimed" shared photography was
@@ -295,13 +287,23 @@ export default function ProductDetail({
               className="object-cover"
             />
           </ViewTransition>
-          {/* Campaign loop, layered over the still once it can play. The image
-              above stays put so the hero is never blank and keeps its morph
-              from the product card. */}
-          {hasHeroFilm && (
-            <HeroVideo slug={product.slug} className="pdp-hero-video" />
-          )}
         </div>
+        {hasHeroFilm && (
+          <>
+            <div className="pdp-hero-film-stage">
+              <HeroVideo slug={product.slug} className="pdp-hero-video" />
+            </div>
+            <figure className="pdp-hero-bottle">
+              <Photo
+                src={activeImages[0]}
+                alt={`${product.name} ${size} bottle`}
+                fill
+                sizes="(max-width: 900px) 30vw, 22vw"
+                className="object-cover"
+              />
+            </figure>
+          </>
+        )}
         <div className="pdp-hero-veil" />
         <div className="pdp-hero-copy">
           <Link
