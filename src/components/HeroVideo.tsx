@@ -33,13 +33,8 @@ function shouldLoadVideo() {
 }
 
 /**
- * Campaign video for the product hero, layered behind the existing poster
- * image.
- *
- * The still stays in the DOM and keeps its ViewTransition morph from the
- * product card; this fades in over it once the video can actually play. So the
- * hero is never empty, the shared-element transition is unaffected, and a
- * visitor who never gets the video simply keeps the photograph.
+ * Campaign video for the product hero. The layout keeps the product
+ * photograph prominent until the browser can play the film.
  *
  * Deliberately conservative about when it loads at all:
  *  - `prefers-reduced-motion` — never load, never play.
@@ -72,9 +67,6 @@ export default function HeroVideo({
     <video
       ref={videoRef}
       className={className}
-      // Poster is omitted on purpose: the still image behind this element is
-      // already showing, so a poster would just be a second decode of the same
-      // frame.
       autoPlay
       muted
       loop
@@ -82,8 +74,8 @@ export default function HeroVideo({
       preload="auto"
       aria-hidden="true"
       tabIndex={-1}
-      onCanPlay={() => setVisible(true)}
-      style={{ opacity: visible ? 1 : 0 }}
+      onPlaying={() => setVisible(true)}
+      data-playing={visible || undefined}
     >
       <source src={fragranceFilmUrl(slug)} type="video/mp4" />
       <source src={fragranceFilmUrl(slug, "webm")} type="video/webm" />

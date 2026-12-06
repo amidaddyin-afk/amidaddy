@@ -5795,47 +5795,63 @@ body:has(.cine-root) {
 .pdp-hero-media :where(img) {
   object-position: center 42%;
 }
-/* The film and bottle have separate space over the same photographic backdrop. */
+/* One product photograph sits between the copy and the full-height film. */
+:where(.pdp-hero--film, .house-hero-film) {
+  --hero-ink: #151816;
+  --hero-light: #393026;
+  --hero-studio: radial-gradient(
+    ellipse at 48% 55%,
+    var(--hero-light),
+    var(--hero-ink) 62%
+  );
+  --hero-photo-mask:
+    linear-gradient(90deg, transparent, #000 12% 88%, transparent),
+    linear-gradient(0deg, transparent, #000 12% 88%, transparent);
+  --hero-film-mask: linear-gradient(90deg, transparent, #000 25%);
+}
+:where(.pdp-hero--film, .house-hero-film)[data-fragrance="old-love"] {
+  --hero-light: #442822;
+}
+:where(.pdp-hero--film, .house-hero-film)[data-fragrance="heavenly"] {
+  --hero-light: #3b333d;
+}
+:where(.pdp-hero--film, .house-hero-film)[data-fragrance="coldwar"] {
+  --hero-light: #26383d;
+}
 body .pdp-hero.pdp-hero--film {
   --pdp-film-space: calc(100svh - var(--chrome-h));
   isolation: isolate;
-  grid-template-columns: minmax(0, 0.91fr) minmax(0, 1.16fr) minmax(0, 0.58fr);
+  grid-template-columns: minmax(0, 33fr) minmax(0, 29fr) minmax(0, 38fr);
   align-items: center;
-  min-height: 0;
-  background: #171717;
-}
-
-.pdp-hero--film .pdp-hero-media {
-  grid-area: 1 / 1 / 2 / -1;
-  animation: none;
-}
-
-.pdp-hero--film .pdp-hero-media::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgb(15 20 18 / 0.94),
-    rgb(15 20 18 / 0.7) 42%,
-    rgb(15 20 18 / 0.54)
-  );
-}
-
-.pdp-hero--film .pdp-hero-veil {
-  display: none;
+  min-height: clamp(30rem, var(--pdp-film-space), 56rem);
+  background: var(--hero-studio);
 }
 
 body .pdp-hero--film .pdp-hero-copy {
   grid-area: 1 / 1;
-  padding-block: clamp(1.5rem, 4vw, 4rem);
-  padding-inline-end: 0;
+  padding: clamp(1.75rem, 4vw, 4rem) 0 clamp(1.75rem, 4vw, 4rem)
+    clamp(1.5rem, 4vw, 4.5rem);
+}
+.pdp-hero--film .pdp-back {
+  margin-bottom: clamp(1rem, 3vh, 2rem);
+}
+body .pdp-hero--film .pdp-name {
+  font-size: clamp(2.5rem, 5.4vw, 6rem);
+}
+.pdp-hero--film .pdp-hero-buy {
+  gap: 0.75rem;
+  margin-top: 1.15rem;
+}
+.pdp-hero--film .pdp-hero-price {
+  flex-basis: 100%;
 }
 
 .pdp-hero-film-stage {
   position: relative;
-  grid-area: 1 / 2;
-  height: clamp(30rem, var(--pdp-film-space), 58rem);
+  grid-area: 1 / 3;
+  align-self: stretch;
+  margin-left: -4vw;
+  mask-image: var(--hero-film-mask);
 }
 
 .pdp-hero-video {
@@ -5849,38 +5865,33 @@ body .pdp-hero--film .pdp-hero-copy {
   transition: opacity 900ms ease;
   pointer-events: none;
 }
+.pdp-hero-video[data-playing] {
+  opacity: 1;
+}
 
 .pdp-hero-bottle {
   position: relative;
-  grid-area: 1 / 3;
-  width: min(calc(100% - 1.5rem), 19rem);
+  z-index: 1;
+  grid-area: 1 / 2;
+  width: min(100%, 32rem);
   justify-self: center;
   aspect-ratio: 1;
-  background: #232522;
-  box-shadow: 0 12px 36px rgb(0 0 0 / 0.32);
+  mask-image: var(--hero-photo-mask);
+  mask-composite: intersect;
 }
 
 @media (min-width: 901px) {
-  .pdp-hero-film-stage,
-  .house-hero-video {
-    mask-image: linear-gradient(
-      90deg,
-      transparent,
-      #000 12%,
-      #000 88%,
-      transparent
-    );
-  }
-
-  .house-hero .house-hero-video {
-    object-fit: cover;
-    object-position: center top;
+  .pdp-hero--film:not(:has(.pdp-hero-video[data-playing])) .pdp-hero-bottle {
+    grid-column: 2 / -1;
+    width: min(80%, 44rem, var(--pdp-film-space));
   }
 }
 
 @media (max-width: 900px) {
   body .pdp-hero.pdp-hero--film {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.43fr);
+    grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+    min-height: 0;
+    background: var(--hero-ink);
   }
 
   .pdp-hero-film-stage {
@@ -5889,14 +5900,17 @@ body .pdp-hero--film .pdp-hero-copy {
       calc(100vw * 16 / 9),
       max(15rem, calc(var(--pdp-film-space) - 5rem))
     );
+    margin-left: 0;
+    mask-image: linear-gradient(0deg, transparent, #000 9%);
   }
 
-  .pdp-hero--film .pdp-hero-media::after {
-    background: rgb(15 20 18 / 0.15);
-  }
-
-  .pdp-hero-video {
-    object-position: center top;
+  .pdp-hero--film:not(:has(.pdp-hero-video[data-playing])) .pdp-hero-bottle {
+    grid-area: 1 / 1 / 2 / -1;
+    width: min(100%, 30rem);
+    max-height: 100%;
+    aspect-ratio: auto;
+    align-self: stretch;
+    margin: 0;
   }
 
   body .pdp-hero--film .pdp-hero-copy {
@@ -5907,7 +5921,8 @@ body .pdp-hero--film .pdp-hero-copy {
   .pdp-hero-bottle {
     grid-area: 2 / 2;
     align-self: start;
-    margin-top: clamp(1.5rem, 4vw, 4rem);
+    width: min(calc(100% - 1rem), 16rem);
+    margin-top: clamp(1.75rem, 4vw, 4rem);
   }
 }
 .pdp-hero-veil {
@@ -6802,10 +6817,8 @@ body .display-title {
 .house-hero {
   position: relative;
   isolation: isolate;
-  --hero-bottle-width: clamp(9rem, 18vw, 16rem);
   display: grid;
-  /* 40/60 in favour of the film. */
-  grid-template-columns: 40% 60%;
+  grid-template-columns: 34% 66%;
   /* Full viewport height below the chrome, so the film is seen complete
      rather than cropped into a band - matching production. svh is the small
      viewport height, so the hero still fits when a mobile browser's toolbars
@@ -6912,8 +6925,7 @@ body .display-title {
   text-decoration-color: #fff;
 }
 
-/* Campaign panel beside the hero copy. Keep the portrait frame whole in
-   every viewport, with a neutral surround once the first clip can play. */
+/* Still campaign panel for visitors who keep the poster. */
 .house-hero-image {
   position: relative;
   isolation: isolate;
@@ -6925,10 +6937,12 @@ body .display-title {
 }
 .house-hero-video {
   position: absolute;
-  inset: 0 0 0 40%;
-  width: 60%;
+  inset: 0 0 0 auto;
+  width: 42%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center top;
+  mask-image: var(--hero-film-mask);
   /* Crossfade length; keep in step with FADE_MS in HeroVideoSlideshow. */
   transition: opacity 1s ease-in-out;
 }
@@ -6958,41 +6972,25 @@ body .display-title {
   z-index: 1;
   pointer-events: none;
 }
-.house-hero-film[data-ready] {
-  background: #171717;
-}
-.house-hero-film-backdrop,
 .house-hero-film-bottle {
   position: absolute;
   display: none;
 }
 @media (min-width: 768px) {
-  .house-hero-film[data-fragrance] .house-hero-film-backdrop {
-    display: block;
-    inset: 0;
-    background:
-      linear-gradient(
-        90deg,
-        rgb(15 20 18 / 0.94),
-        rgb(15 20 18 / 0.7) 42%,
-        rgb(15 20 18 / 0.54)
-      ),
-      var(--hero-bottle-photo) center 46% / cover;
-  }
-}
-@media (min-width: 1100px) {
-  .house-hero-video {
-    width: calc(60% - var(--hero-bottle-width) - 2rem);
+  .house-hero-film[data-fragrance] {
+    background: var(--hero-studio);
   }
   .house-hero-film[data-fragrance] .house-hero-film-bottle {
     display: block;
-    right: clamp(1.25rem, 3vw, 3.25rem);
+    z-index: 2;
+    left: 48%;
     top: 50%;
-    width: var(--hero-bottle-width);
+    width: min(30vw, 34rem, calc(100% - 2rem));
     aspect-ratio: 1;
-    transform: translateY(-50%);
-    border: 1px solid rgb(255 255 255 / 0.25);
+    transform: translate(-50%, -50%);
     background: var(--hero-bottle-photo) center / cover;
+    mask-image: var(--hero-photo-mask);
+    mask-composite: intersect;
   }
 }
 /* Discreet, but a real 44px target and keyboard reachable. */
@@ -7485,11 +7483,13 @@ body .pdp-hero-copy {
     inset: 0 0 auto;
     height: var(--house-mobile-film-height);
   }
+  .house-hero-film[data-ready] {
+    background: #171717;
+  }
   .house-hero-video {
     inset: 0;
     width: 100%;
-    object-fit: cover;
-    object-position: center top;
+    mask-image: none;
   }
   .house-hero-image::before {
     display: none;

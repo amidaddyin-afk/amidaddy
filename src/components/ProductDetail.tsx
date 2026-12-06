@@ -266,8 +266,11 @@ export default function ProductDetail({
   return (
     <main data-surface="story" className="product-page cinematic">
       {/* ---- cinematic hero: the campaign frame, the name, the first CTA ---- */}
-      <section className={hasHeroFilm ? "pdp-hero pdp-hero--film" : "pdp-hero"}>
-        <div className="pdp-hero-media">
+      <section
+        className={hasHeroFilm ? "pdp-hero pdp-hero--film" : "pdp-hero"}
+        data-fragrance={hasHeroFilm ? product.slug : undefined}
+      >
+        <div className={hasHeroFilm ? "pdp-hero-bottle" : "pdp-hero-media"}>
           <ViewTransition
             name={`product-${product.slug}-${size}`}
             share="morph"
@@ -283,28 +286,17 @@ export default function ProductDetail({
               fill
               priority
               fadeIn={false}
-              sizes="100vw"
+              sizes={hasHeroFilm ? "(max-width: 900px) 100vw, 38vw" : "100vw"}
               className="object-cover"
             />
           </ViewTransition>
         </div>
         {hasHeroFilm && (
-          <>
-            <div className="pdp-hero-film-stage">
-              <HeroVideo slug={product.slug} className="pdp-hero-video" />
-            </div>
-            <figure className="pdp-hero-bottle">
-              <Photo
-                src={activeImages[0]}
-                alt={`${product.name} ${size} bottle`}
-                fill
-                sizes="(max-width: 900px) 30vw, 22vw"
-                className="object-cover"
-              />
-            </figure>
-          </>
+          <div className="pdp-hero-film-stage">
+            <HeroVideo slug={product.slug} className="pdp-hero-video" />
+          </div>
         )}
-        <div className="pdp-hero-veil" />
+        {!hasHeroFilm && <div className="pdp-hero-veil" />}
         <div className="pdp-hero-copy">
           <Link
             href="/shop"
