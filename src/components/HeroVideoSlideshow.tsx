@@ -198,7 +198,11 @@ export default function HeroVideoSlideshow() {
 
   const showPlayIcon = paused || blocked;
   return (
-    <div ref={wrapRef} className="house-hero-film">
+    <div
+      ref={wrapRef}
+      className="house-hero-film"
+      data-ready={ready.some(Boolean) || undefined}
+    >
       <button
         type="button"
         onClick={toggle}

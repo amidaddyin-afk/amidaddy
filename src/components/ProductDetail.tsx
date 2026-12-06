@@ -210,6 +210,7 @@ export default function ProductDetail({
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1));
   const sizeOptions = product.variants.filter((item) => item.active);
   const activeImages = productGalleryImages(product, size);
+  const hasHeroFilm = VIDEO_SLUGS.includes(product.slug);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const glassFrame = `/fragrances/${product.slug}/100ml/glass`;
   const wideGlassImage = `${glassFrame}-wide.webp`;
@@ -273,7 +274,7 @@ export default function ProductDetail({
   return (
     <main data-surface="story" className="product-page cinematic">
       {/* ---- cinematic hero: the campaign frame, the name, the first CTA ---- */}
-      <section className="pdp-hero">
+      <section className={hasHeroFilm ? "pdp-hero pdp-hero--film" : "pdp-hero"}>
         <div className="pdp-hero-media">
           <ViewTransition
             name={`product-${product.slug}-${size}`}
@@ -297,7 +298,7 @@ export default function ProductDetail({
           {/* Campaign loop, layered over the still once it can play. The image
               above stays put so the hero is never blank and keeps its morph
               from the product card. */}
-          {VIDEO_SLUGS.includes(product.slug) && (
+          {hasHeroFilm && (
             <HeroVideo slug={product.slug} className="pdp-hero-video" />
           )}
         </div>

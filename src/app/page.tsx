@@ -188,15 +188,11 @@ export default async function Home() {
             className="object-cover"
           />
           <HeroVideoSlideshow />
-          {/* Mobile-only: the primary action sits over the foot of the film
-              so shopping is reachable without scrolling past it. The headline
-              itself is not repeated here - it reads immediately below in the
-              copy band, and printing it twice looked like a bug. */}
-          <div className="house-hero-overlay">
-            <a className="house-hero-overlay-cta" href="#shop-100ml">
-              Shop fragrances <ArrowUpRight size={16} />
-            </a>
-          </div>
+        </div>
+        <div className="house-hero-mobile-action">
+          <a className="house-hero-cta" href="#shop-100ml">
+            Shop fragrances <ArrowUpRight size={16} />
+          </a>
         </div>
       </section>
 
