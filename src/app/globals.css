@@ -5807,6 +5807,13 @@ body:has(.cine-root) {
   --hero-photo-mask:
     linear-gradient(90deg, transparent, #000 12% 88%, transparent),
     linear-gradient(0deg, transparent, #000 12% 88%, transparent);
+  --hero-photo-edge: linear-gradient(
+    90deg,
+    transparent,
+    #000 9% 90%,
+    transparent
+  );
+  --hero-bottle-focus: 44% 50%;
   --hero-film-mask: linear-gradient(90deg, transparent, #000 25%);
 }
 :where(.pdp-hero--film, .house-hero-film)[data-fragrance="old-love"] {
@@ -5821,9 +5828,9 @@ body:has(.cine-root) {
 body .pdp-hero.pdp-hero--film {
   --pdp-film-space: calc(100svh - var(--chrome-h));
   isolation: isolate;
-  grid-template-columns: minmax(0, 33fr) minmax(0, 29fr) minmax(0, 38fr);
+  grid-template-columns: minmax(0, 33fr) minmax(0, 31fr) minmax(0, 36fr);
   align-items: center;
-  min-height: clamp(30rem, var(--pdp-film-space), 56rem);
+  min-height: clamp(30rem, min(var(--pdp-film-space), 53vw), 56rem);
   background: var(--hero-studio);
 }
 
@@ -5881,9 +5888,20 @@ body .pdp-hero--film .pdp-name {
 }
 
 @media (min-width: 901px) {
+  .pdp-hero-bottle {
+    align-self: stretch;
+    width: 100%;
+    aspect-ratio: auto;
+    mask-image: var(--hero-photo-edge);
+  }
+
+  .pdp-hero-bottle img {
+    object-position: var(--hero-bottle-focus);
+  }
+
   .pdp-hero--film:not(:has(.pdp-hero-video[data-playing])) .pdp-hero-bottle {
     grid-column: 2 / -1;
-    width: min(80%, 44rem, var(--pdp-film-space));
+    width: min(90%, 50rem);
   }
 }
 
@@ -6819,12 +6837,9 @@ body .display-title {
   isolation: isolate;
   display: grid;
   grid-template-columns: 34% 66%;
-  /* Full viewport height below the chrome, so the film is seen complete
-     rather than cropped into a band - matching production. svh is the small
-     viewport height, so the hero still fits when a mobile browser's toolbars
-     are expanded. */
-  min-height: 560px;
-  height: calc(100svh - var(--chrome-h));
+  /* Cap tall desktop heroes by their width to keep the bottle in frame. */
+  min-height: 30rem;
+  height: min(calc(100svh - var(--chrome-h)), 53vw);
   background: #171717;
   color: #fff;
   overflow: hidden;
@@ -6938,7 +6953,7 @@ body .display-title {
 .house-hero-video {
   position: absolute;
   inset: 0 0 0 auto;
-  width: 42%;
+  width: 40%;
   height: 100%;
   object-fit: cover;
   object-position: center top;
@@ -6983,14 +6998,12 @@ body .display-title {
   .house-hero-film[data-fragrance] .house-hero-film-bottle {
     display: block;
     z-index: 2;
-    left: 48%;
-    top: 50%;
-    width: min(30vw, 34rem, calc(100% - 2rem));
-    aspect-ratio: 1;
-    transform: translate(-50%, -50%);
-    background: var(--hero-bottle-photo) center / cover;
-    mask-image: var(--hero-photo-mask);
-    mask-composite: intersect;
+    inset-block: 0;
+    left: 49%;
+    width: min(34vw, 36rem);
+    transform: translateX(-50%);
+    background: var(--hero-bottle-photo) var(--hero-bottle-focus) / cover;
+    mask-image: var(--hero-photo-edge);
   }
 }
 /* Discreet, but a real 44px target and keyboard reachable. */
