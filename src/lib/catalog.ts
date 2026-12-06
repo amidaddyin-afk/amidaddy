@@ -3,6 +3,7 @@ import "server-only";
 import type { Product } from "@/lib/data";
 import { deriveNotes, PRODUCTS } from "@/lib/data";
 import { LEGACY_MEDIA } from "@/lib/legacy-media";
+import { isPrevious100mlGallery } from "@/lib/previous-100ml-galleries";
 import { createClient } from "@/lib/supabase/server";
 import { createPublicClient } from "@/lib/supabase/public-client";
 import type {
@@ -33,7 +34,10 @@ const toWebpPath = (url: string) => {
   return LEGACY_MEDIA[webp] ?? webp;
 };
 
-function mapProduct(product: Record<string, unknown>): Product {
+function mapProduct(
+  product: Record<string, unknown>,
+  surface: "storefront" | "admin",
+): Product {
   const images = (
     (product.product_images as Array<{
       url: string;
@@ -92,15 +96,14 @@ function mapProduct(product: Record<string, unknown>): Product {
         .filter((item) => item.variant_name === name)
         .map((item) => item.url);
       const fallbackImages = fallback?.variantImages?.[name] ?? [];
-      // Admin-managed rows are authoritative: whatever the portal has saved for
-      // this size wins, in its saved `position` order, so the first photo of
-      // each gallery is the one the admin put on top. The hardcoded catalog
-      // images are only a fallback for sizes the database has no photos for.
-      // 100ml used to absorb every product photo as a last resort, which is
-      // why the whole shoot leaked into the size galleries. A size shows its
-      // own photos, or the vetted hardcoded set for that size, or nothing -
-      // the page then falls back to the shared gallery explicitly.
-      const selected = explicit.length ? explicit : fallbackImages;
+      // Keep Admin galleries in their saved order. On the storefront, the
+      // four pre-refresh galleries can use the new set until they are migrated.
+      const usePublishedPhotos =
+        surface === "storefront" &&
+        name === "100ml" &&
+        isPrevious100mlGallery(slug, explicit);
+      const selected =
+        explicit.length && !usePublishedPhotos ? explicit : fallbackImages;
       return [name, Array.from(new Set(selected))];
     }),
   ) as Product["variantImages"];
@@ -277,7 +280,7 @@ export async function listCatalogProducts(query: ListQuery) {
   );
   if (error) return unavailableProducts(query);
   let products = (data ?? []).map((item) =>
-    mapProduct(item as Record<string, unknown>),
+    mapProduct(item as Record<string, unknown>, "storefront"),
   );
   // Keep the advertised 20ml discovery set available even when an older
   // Supabase catalogue has not been seeded with the combo row yet.
@@ -355,7 +358,7 @@ export async function getCatalogProductBySlug(slug: string) {
       ? null
       : fallback;
   }
-  return mapProduct(data as Record<string, unknown>);
+  return mapProduct(data as Record<string, unknown>, "storefront");
 }
 
 export async function listAdminProducts() {
@@ -371,7 +374,7 @@ export async function listAdminProducts() {
     .order("created_at", { ascending: false });
   if (error) throw new Error("Unable to load products.");
   return (data ?? []).map((item) =>
-    mapProduct(item as Record<string, unknown>),
+    mapProduct(item as Record<string, unknown>, "admin"),
   );
 }
 

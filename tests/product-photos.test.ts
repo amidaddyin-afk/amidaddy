@@ -10,6 +10,7 @@ import {
   withCoverPhoto,
 } from "../src/features/catalog/photo-order.ts";
 import type { Product } from "../src/lib/data.ts";
+import { isPrevious100mlGallery } from "../src/lib/previous-100ml-galleries.ts";
 
 const read = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -70,6 +71,28 @@ test("a size with no photos of its own falls back to the cover", () => {
     "/uploaded.webp",
     "/shared.webp",
   ]);
+});
+
+test("only the unchanged pre-refresh 100ml gallery uses the published replacement", () => {
+  const storage =
+    "https://awqhfipzhlsycpeydqni.supabase.co/storage/v1/object/public/product-media/products/";
+  const previous = [
+    "3cd918c0-3f98-4862-adf2-84e14f9f9a57-icy-citrus-cologne-still-life.png",
+    "08097ed4-3890-4303-b23e-d129242d5623-grok-image-55deef60-4abc-446c-a8de-d1fdd649d1f9.jpg",
+    "e8581105-c509-440f-87e0-4552abd84825-cyan-coldwar-perfume-bottle-set.png",
+  ].map((file) => storage + file);
+
+  assert.equal(isPrevious100mlGallery("coldwar", previous), true);
+  assert.equal(isPrevious100mlGallery("billionaire", previous), false);
+  assert.equal(
+    isPrevious100mlGallery("coldwar", [...previous].reverse()),
+    false,
+  );
+  assert.equal(isPrevious100mlGallery("coldwar", previous.slice(1)), false);
+  assert.equal(
+    isPrevious100mlGallery("coldwar", [...previous, "/new.webp"]),
+    false,
+  );
 });
 
 test("each gallery reads only its own photos, in order", () => {
