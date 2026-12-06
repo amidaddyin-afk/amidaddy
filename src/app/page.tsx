@@ -187,8 +187,8 @@ export default async function Home() {
             sizes="(max-width: 767px) 100vw, 60vw"
             className="object-cover"
           />
-          <HeroVideoSlideshow />
         </div>
+        <HeroVideoSlideshow />
         <div className="house-hero-mobile-action">
           <a className="house-hero-cta" href="#shop-100ml">
             Shop fragrances <ArrowUpRight size={16} />

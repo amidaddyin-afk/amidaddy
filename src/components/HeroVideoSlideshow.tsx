@@ -197,12 +197,20 @@ export default function HeroVideoSlideshow() {
   };
 
   const showPlayIcon = paused || blocked;
+  const backdropSlug = visible ? film.slug : ready[slot === 0 ? 1 : 0];
+  const bottlePhoto = backdropSlug
+    ? `url("/fragrances/${backdropSlug}/100ml/glass.webp")`
+    : undefined;
   return (
     <div
       ref={wrapRef}
       className="house-hero-film"
       data-ready={ready.some(Boolean) || undefined}
+      data-fragrance={backdropSlug ?? undefined}
+      style={{ "--hero-bottle-photo": bottlePhoto } as React.CSSProperties}
     >
+      <div className="house-hero-film-backdrop" aria-hidden="true" />
+      <div className="house-hero-film-bottle" aria-hidden="true" />
       <button
         type="button"
         onClick={toggle}

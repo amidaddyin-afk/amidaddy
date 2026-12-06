@@ -5857,6 +5857,12 @@ body .pdp-hero--film .pdp-hero-copy {
     grid-area: 2 / 1;
   }
 }
+@media (max-width: 767px) {
+  .pdp-hero-video {
+    object-fit: cover;
+    object-position: center top;
+  }
+}
 .pdp-hero-veil {
   position: absolute;
   inset: 0;
@@ -6747,6 +6753,9 @@ body .display-title {
 /* Homepage hero: copy panel on the left, rotating campaign panel on the right.
    Collapses to a stack under 767px, copy first. */
 .house-hero {
+  position: relative;
+  isolation: isolate;
+  --hero-bottle-width: clamp(9rem, 18vw, 16rem);
   display: grid;
   /* 40/60 in favour of the film. */
   grid-template-columns: 40% 60%;
@@ -6869,8 +6878,8 @@ body .display-title {
 }
 .house-hero-video {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  inset: 0 0 0 40%;
+  width: 60%;
   height: 100%;
   object-fit: contain;
   /* Crossfade length; keep in step with FADE_MS in HeroVideoSlideshow. */
@@ -6899,10 +6908,45 @@ body .display-title {
 .house-hero-film {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 1;
+  pointer-events: none;
 }
 .house-hero-film[data-ready] {
   background: #171717;
+}
+.house-hero-film-backdrop,
+.house-hero-film-bottle {
+  position: absolute;
+  display: none;
+}
+@media (min-width: 768px) {
+  .house-hero-film[data-fragrance] .house-hero-film-backdrop {
+    display: block;
+    inset: 0;
+    background:
+      linear-gradient(
+        90deg,
+        rgb(15 20 18 / 0.94),
+        rgb(15 20 18 / 0.7) 42%,
+        rgb(15 20 18 / 0.54)
+      ),
+      var(--hero-bottle-photo) center 46% / cover;
+  }
+}
+@media (min-width: 1100px) {
+  .house-hero-video {
+    width: calc(60% - var(--hero-bottle-width) - 2rem);
+  }
+  .house-hero-film[data-fragrance] .house-hero-film-bottle {
+    display: block;
+    right: clamp(1.25rem, 3vw, 3.25rem);
+    top: 50%;
+    width: var(--hero-bottle-width);
+    aspect-ratio: 1;
+    transform: translateY(-50%);
+    border: 1px solid rgb(255 255 255 / 0.25);
+    background: var(--hero-bottle-photo) center / cover;
+  }
 }
 /* Discreet, but a real 44px target and keyboard reachable. */
 .house-hero-film-toggle {
@@ -6918,6 +6962,7 @@ body .display-title {
   border: 1px solid rgba(255, 255, 255, 0.35);
   background: rgba(8, 8, 10, 0.55);
   color: #fff;
+  pointer-events: auto;
   transition:
     background 0.18s ease,
     border-color 0.18s ease;
@@ -7348,6 +7393,10 @@ body .pdp-hero-copy {
 }
 @media (max-width: 767px) {
   .house-hero {
+    --house-mobile-film-height: min(
+      calc(100vw * 16 / 9),
+      max(15rem, calc(100svh - var(--chrome-h) - 4.5rem))
+    );
     display: flex;
     flex-direction: column;
     height: auto;
@@ -7383,10 +7432,17 @@ body .pdp-hero-copy {
   /* Reserve space below the uncropped movie for the primary action. */
   .house-hero-image {
     order: 1;
-    height: min(
-      calc(100vw * 16 / 9),
-      max(15rem, calc(100svh - var(--chrome-h) - 4.5rem))
-    );
+    height: var(--house-mobile-film-height);
+  }
+  .house-hero-film {
+    inset: 0 0 auto;
+    height: var(--house-mobile-film-height);
+  }
+  .house-hero-video {
+    inset: 0;
+    width: 100%;
+    object-fit: cover;
+    object-position: center top;
   }
   .house-hero-image::before {
     display: none;
