@@ -844,3 +844,11 @@ body .fragrance-switcher-dot {
     height: 100svh;
   }
 }
+
+/* A tablet crops the logo out of frame by itself, so the fade can stay clear of
+   the faces. */
+@media (min-width: 641px) and (max-width: 900px) {
+  .scent-film-picture {
+    mask-image: linear-gradient(180deg, transparent 1%, #000 11%);
+  }
+}
