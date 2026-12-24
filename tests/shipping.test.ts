@@ -10,6 +10,7 @@ import {
   parseShadowfaxTracking,
   shadowfaxOrderBody,
   shadowfaxStage,
+  realCourierBlocked,
   tenDigitPhone,
 } from "../src/lib/shipping/shadowfax.ts";
 
@@ -168,5 +169,47 @@ test("shadowfax booking matches the marketplace spec", () => {
   assert.equal(
     body.product_details[0].additional_details.type_extra_care,
     "Dangerous Goods",
+  );
+});
+
+test("only the live store can book a real Shadowfax courier", () => {
+  const real = "https://dale.shadowfax.in";
+  const staging = "https://dale.staging.shadowfax.in";
+  // The live store books for real.
+  assert.equal(realCourierBlocked(real, "https://amidaddy.in"), null);
+  assert.equal(realCourierBlocked(real, "https://www.amidaddy.in/"), null);
+  // Everything else is refused before a request is sent.
+  for (const site of [
+    "https://amidaddy-sandbox.vercel.app",
+    "https://amidaddy-git-x-amidaddyin-afks-projects.vercel.app",
+    "http://localhost:3000",
+    "https://amidaddy.in.evil.example",
+    undefined,
+    "",
+  ])
+    assert.match(
+      String(realCourierBlocked(real, site)),
+      /Refused/,
+      String(site),
+    );
+  // Shadowfax's staging system is safe from anywhere.
+  assert.equal(
+    realCourierBlocked(staging, "https://amidaddy-sandbox.vercel.app"),
+    null,
+  );
+  assert.equal(realCourierBlocked(staging, undefined), null);
+  // A hostname that merely contains the word is not staging.
+  assert.match(
+    String(
+      realCourierBlocked(
+        "https://notstaging-dale.shadowfax.in",
+        "https://amidaddy-sandbox.vercel.app",
+      ),
+    ),
+    /Refused/,
+  );
+  assert.match(
+    String(realCourierBlocked("not a url", "https://amidaddy.in")),
+    /valid/,
   );
 });
