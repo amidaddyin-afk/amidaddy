@@ -14,8 +14,9 @@ import { useCart } from "@/context/CartContext";
  * has to hunt back up for it. This keeps price and the add action within reach
  * for the whole scroll.
  *
- * Shown only once the primary Add to bag button has left the viewport, so it
- * never competes with the real one. Fixed positioning means it cannot shift
+ * Shown only while no real Add to bag button is on screen: after the hero's has
+ * scrolled away and until the buy panel's arrives, then again below that. It
+ * never competes with a real one. Fixed positioning means it cannot shift
  * the page layout.
  */
 export default function StickyBuyBar({
@@ -25,7 +26,7 @@ export default function StickyBuyBar({
   disabled,
   onAdd,
   added,
-  /** The primary button; the bar appears when this scrolls out of view. */
+  heroRef,
   anchorRef,
 }: {
   name: string;
@@ -34,6 +35,9 @@ export default function StickyBuyBar({
   disabled: boolean;
   onAdd: () => void;
   added: boolean;
+  /** The hero's button; the bar first appears once this has scrolled away. */
+  heroRef: React.RefObject<HTMLElement | null>;
+  /** The buy panel's button; the bar steps aside while this is on screen. */
   anchorRef: React.RefObject<HTMLElement | null>;
 }) {
   const [shown, setShown] = useState(false);
@@ -41,19 +45,33 @@ export default function StickyBuyBar({
   const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const hero = heroRef.current;
     const anchor = anchorRef.current;
-    if (!anchor) return;
-    const observer = new IntersectionObserver(
+    if (!hero || !anchor) return;
+    let pastHero = false;
+    let anchorVisible = false;
+    const update = () => setShown(pastHero && !anchorVisible);
+    // The root is stretched far below the screen, so the hero's button counts
+    // as intersecting until it is above the top. Watching it cross the screen
+    // instead would miss a jump that skips straight past it.
+    const heroObserver = new IntersectionObserver(
       ([entry]) => {
-        // Only once the primary button is above the viewport, not when it is
-        // still below the fold on first paint.
-        setShown(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+        pastHero = !entry.isIntersecting;
+        update();
       },
-      { threshold: 0 },
+      { rootMargin: "0px 0px 100000px 0px" },
     );
-    observer.observe(anchor);
-    return () => observer.disconnect();
-  }, [anchorRef]);
+    const anchorObserver = new IntersectionObserver(([entry]) => {
+      anchorVisible = entry.isIntersecting;
+      update();
+    });
+    heroObserver.observe(hero);
+    anchorObserver.observe(anchor);
+    return () => {
+      heroObserver.disconnect();
+      anchorObserver.disconnect();
+    };
+  }, [heroRef, anchorRef]);
 
   if (pricePaise === undefined) return null;
 

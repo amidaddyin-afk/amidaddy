@@ -31,6 +31,8 @@ import FragranceSwitcher from "@/components/FragranceSwitcher";
 import Certifications from "@/components/Certifications";
 import StickyBuyBar from "@/components/StickyBuyBar";
 import HeroVideo from "@/components/HeroVideo";
+import ScentFilm from "@/components/scroll-film/ScentFilm";
+import NoteDrift from "@/components/scroll-film/NoteDrift";
 
 /**
  * Folder name under /perfumeNotes for each fragrance. The photography is
@@ -114,40 +116,15 @@ const STORY_COPY = [
 const STORY_TILE_COUNT = 4;
 
 /**
- * The note journey.
- *
- * For the four singles this is told over the note photography — one still per
- * tier, shot for that ingredient — so the section that names the notes is the
- * section that shows them. The tiers are the content, which is why there is no
- * separate note grid elsewhere on the page.
- *
- * The combos have no note pyramid of their own, so they keep the earlier
- * behaviour: product photography with copy derived from their note lists.
+ * The still story, for the combos. They have no film and no note pyramid of
+ * their own, so product photography carries copy derived from their note
+ * lists. The four singles tell theirs in ScentFilm.
  */
 function buildStoryTiles(
   product: Product,
   images: string[],
   size: "20ml" | "100ml",
 ): StoryTile[] {
-  const hasNoteImages = NOTE_IMAGE_SLUGS.has(product.slug);
-  const unfold = unfoldCaptions[product.slug];
-
-  if (hasNoteImages) {
-    const tiers = [
-      { key: "top", label: "Top notes", notes: product.topNotes },
-      { key: "heart", label: "Heart notes", notes: product.heartNotes },
-      { key: "base", label: "Base notes", notes: product.baseNotes },
-    ] as const;
-    return tiers.map((tier, index) => ({
-      // .webp, not the .jpeg beside it: same photograph, ~45% fewer bytes.
-      image: `/fragrances/${product.slug}/notes/${tier.key}.webp`,
-      heading: tier.label,
-      // The hand-written line where there is one, the note list otherwise.
-      copy: unfold?.[index] ?? tier.notes.join(", "),
-      alt: `${tier.label} of ${product.name}: ${tier.notes.join(", ")}`,
-    }));
-  }
-
   const entries = STORY_COPY.map((entry) => ({
     heading: entry.heading,
     copy: entry.from(product),
@@ -201,8 +178,8 @@ export default function ProductDetail({
   const router = useRouter();
   const variant = product.variants.find((item) => item.name === size);
   const isCombo = product.collection === "combos";
-  // Set when this fragrance has note photography; buildStoryTiles uses it, and
-  // the "how to wear" steps below are shown for the same four singles.
+  // Set when this fragrance has note photography: the film and the "how to
+  // wear" steps are shown for the same four singles.
   const hasNoteImages = NOTE_IMAGE_SLUGS.has(product.slug);
   const character = [
     ...(isCombo ? [] : [product.profile]),
@@ -214,6 +191,7 @@ export default function ProductDetail({
   const sizeOptions = product.variants.filter((item) => item.active);
   const activeImages = productGalleryImages(product, size);
   const hasHeroFilm = VIDEO_SLUGS.includes(product.slug);
+  const heroAddRef = useRef<HTMLButtonElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const heroImage = activeImages[0];
   // The gallery shows ONLY frames of the size currently selected.
@@ -267,7 +245,11 @@ export default function ProductDetail({
   };
 
   return (
-    <main data-surface="story" className="product-page cinematic">
+    <main
+      data-surface="story"
+      className="product-page cinematic"
+      data-world={hasHeroFilm ? product.slug : undefined}
+    >
       {/* ---- cinematic hero: the campaign frame, the name, the first CTA ---- */}
       <section
         className={hasHeroFilm ? "pdp-hero pdp-hero--film" : "pdp-hero"}
@@ -339,6 +321,7 @@ export default function ProductDetail({
               {onSale && variant && <s>{formatInr(variant.mrpPaise)}</s>}
             </span>
             <button
+              ref={heroAddRef}
               onClick={add}
               disabled={!inStock}
               className="lux-button pdp-hero-add"
@@ -358,10 +341,15 @@ export default function ProductDetail({
         </div>
       </section>
 
+      {/* ---- the film: scroll plays it, the notes arrive over it ---- */}
+      {hasNoteImages && (
+        <ScentFilm product={product} captions={unfoldCaptions[product.slug]} />
+      )}
+
       {/* ---- the object: the full gallery beside the buy rail ----
           Static, never revealed on scroll: the buy rail must not depend on a
           motion trigger firing. */}
-      <section className="pdp-object">
+      <section className="pdp-object" id="bottle">
         <div className="pdp-object-media">
           <ProductGallery
             images={galleryImages}
@@ -486,27 +474,21 @@ export default function ProductDetail({
         </div>
       </section>
 
-      {/* ---- the note journey, told over the note photography ---- */}
-      <section
-        className="pdp-unfolds"
-        data-story={hasNoteImages ? "notes" : "photos"}
-      >
-        <div className="pdp-section-head">
-          <h2 className="display-title">
-            {hasNoteImages ? "The notes." : "How it unfolds."}
-          </h2>
-          <p>
-            {hasNoteImages
-              ? `What ${product.name} is built from, tier by tier — the opening, the heart it settles into, and the base it leaves behind.`
-              : "Three moments, from the first spray to the trail it leaves."}
-          </p>
-        </div>
-        <ProductStory tiles={storyTiles} />
-      </section>
+      {/* ---- the sets have no film, so their story is told in stills ---- */}
+      {!hasNoteImages && (
+        <section className="pdp-unfolds">
+          <div className="pdp-section-head">
+            <h2 className="display-title">How it unfolds.</h2>
+            <p>Three moments, from the first spray to the trail it leaves.</p>
+          </div>
+          <ProductStory tiles={storyTiles} />
+        </section>
+      )}
 
       {/* ---- how to wear ---- */}
       {hasNoteImages && (
         <section className="pdp-detail">
+          <NoteDrift slug={product.slug} tier="heart" side="right" />
           <div className="pdp-wear">
             <h2 className="display-title">Make the trail last.</h2>
             <ol>
@@ -588,6 +570,7 @@ export default function ProductDetail({
         disabled={!inStock}
         onAdd={add}
         added={added}
+        heroRef={heroAddRef}
         anchorRef={addButtonRef}
       />
       {/* Jump straight to another signature without going back to the shop. */}
