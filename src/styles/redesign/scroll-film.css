@@ -766,16 +766,18 @@ body .fragrance-switcher-dot {
   .scent-chapter .scent-beat-copy {
     bottom: 6rem;
   }
-  body:has(.sticky-buy.is-shown) .offer-launcher {
-    translate: 0 -4.75rem;
-  }
-  .product-page:has(.sticky-buy.is-shown) .fragrance-switcher {
-    translate: 0 -4.75rem;
-  }
   .note-drift {
     top: 0;
     width: 62vw;
     opacity: 0.45;
+  }
+}
+
+/* Where the buy bar spans the whole width it is lower, and under both. */
+@media (max-width: 767px) {
+  body:has(.sticky-buy.is-shown) .offer-launcher,
+  .product-page:has(.sticky-buy.is-shown) .fragrance-switcher {
+    translate: 0 -4.75rem;
   }
 }
 
