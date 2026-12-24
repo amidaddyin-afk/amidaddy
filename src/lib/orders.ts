@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
+import { after } from "next/server";
 import type { PoolClient } from "pg";
 import { appendAuditEvent } from "@/lib/audit";
 import {
@@ -504,11 +505,15 @@ export async function createPendingOrder(input: CheckoutInput) {
       expiresAt: expiresAt.toISOString(),
     };
   });
-  await recordLeadCheckoutStarted(input.customer.email, {
-    fullName: input.customer.name,
-    phone: input.customer.phone,
-    customerId: input.customerId ?? null,
-  }).catch(() => {});
+  // Lead tracking is bookkeeping, not part of the order: run it after the
+  // response so the shopper is not waiting on it before the payment sheet.
+  after(() =>
+    recordLeadCheckoutStarted(input.customer.email, {
+      fullName: input.customer.name,
+      phone: input.customer.phone,
+      customerId: input.customerId ?? null,
+    }).catch(() => {}),
+  );
   return result;
 }
 
