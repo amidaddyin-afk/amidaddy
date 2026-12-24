@@ -10,6 +10,7 @@ import {
   isCustomerCancellationAllowed,
   isFulfillmentTransitionAllowed,
   refundablePaise,
+  isPaidForShipping,
   normalizeIndianMobile,
   shippingPaise,
 } from "../src/lib/commerce.ts";
@@ -192,4 +193,11 @@ test("numbers a courier would reject are refused at checkout", () => {
     "",
   ])
     assert.equal(normalizeIndianMobile(bad), null, bad);
+});
+
+test("a courier is only booked once the payment is in hand", () => {
+  assert.equal(isPaidForShipping("PAID"), true);
+  assert.equal(isPaidForShipping("PARTIALLY_REFUNDED"), true);
+  for (const status of ["UNPAID", "FAILED", "REFUNDED", ""])
+    assert.equal(isPaidForShipping(status), false, status);
 });

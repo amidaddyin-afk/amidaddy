@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import type { AdminOverview } from "@/lib/admin-data";
 import type { OrderStatus } from "@/lib/orders";
+import { isPaidForShipping } from "@/lib/commerce";
 import { formatInr } from "@/lib/money";
 import {
   adjustVariantStockAction,
@@ -256,9 +257,11 @@ function OrderActions({
     linkShipmentAction,
     initial,
   );
+  // Hidden until the payment is in hand; bookShipment re-checks on the server.
   const canBook =
     !order.shipment &&
     !order.trackingNumber &&
+    isPaidForShipping(order.paymentStatus) &&
     (order.status === "CONFIRMED" || order.status === "PROCESSING");
   // Parcels shipped by hand or before the courier integration.
   const canLink =

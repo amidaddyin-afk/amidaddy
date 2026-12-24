@@ -54,3 +54,23 @@ test("a misconfigured courier is reported instead of silently skipped", () => {
     /overview\.shippingProblem/,
   );
 });
+
+test("the booking button and the server both refuse unpaid or refunded orders", () => {
+  const book = shipping.slice(
+    shipping.indexOf("export async function bookShipment"),
+    shipping.indexOf("export async function linkShipment"),
+  );
+  assert.match(book, /isPaidForShipping\(order\.paymentStatus\)/);
+  const portal = readFileSync("src/components/AdminPortal.tsx", "utf8");
+  const canBook = portal.slice(portal.indexOf("const canBook"));
+  assert.match(
+    canBook.slice(0, 300),
+    /isPaidForShipping\(order\.paymentStatus\)/,
+  );
+});
+
+test("a paid order is booked automatically, with no button press", () => {
+  // markOrderPaid runs once, at the moment payment is confirmed.
+  assert.match(markOrderPaid, /set status='CONFIRMED',payment_status='PAID'/);
+  assert.match(markOrderPaid, /await autoBookShipment\(orderId\)/);
+});

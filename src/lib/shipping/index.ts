@@ -1,6 +1,7 @@
 import "server-only";
 
 import { appendAuditEvent } from "@/lib/audit";
+import { isPaidForShipping } from "@/lib/commerce";
 import { db, transaction } from "@/lib/db";
 import { getOrder, sendOrderEmail } from "@/lib/orders";
 import { shadowfax } from "./shadowfax";
@@ -66,6 +67,10 @@ export async function bookShipment(orderId: string, actorId?: string) {
   const order = await getOrder(orderId);
   if (!order || !["CONFIRMED", "PROCESSING"].includes(order.status))
     throw new Error("Only confirmed orders can be booked for pickup.");
+  if (!isPaidForShipping(order.paymentStatus))
+    throw new Error(
+      "This order has no payment in hand (unpaid or fully refunded), so no courier can be booked.",
+    );
   if (await activeShipment(orderId))
     throw new Error("This order already has a courier booking.");
   // The courier remembers client_order_ids, so a re-booking after a
