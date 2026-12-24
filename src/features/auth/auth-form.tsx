@@ -12,6 +12,7 @@ import {
 } from "react";
 import { useSearchParams } from "next/navigation";
 import Script from "next/script";
+import { authLinkErrorMessage } from "@/lib/auth-links";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import {
   requestPasswordResetAction,
@@ -47,6 +48,10 @@ export function AuthForm({
   const next = searchParams.get("next");
   const adminSessionExpired =
     searchParams.get("reason") === "admin-session-expired";
+  // Set by /auth/callback and /auth/confirm when an email link fails.
+  const linkError = isLogin
+    ? authLinkErrorMessage(searchParams.get("error"))
+    : null;
   const safeNext = safeRedirectPath(next);
   const [showPassword, setShowPassword] = useState(false);
   const [mismatch, setMismatch] = useState(false);
@@ -187,6 +192,11 @@ export function AuthForm({
         {isLogin && adminSessionExpired && (
           <p className="text-accent mb-4 text-sm" role="status">
             Your admin session expired. Sign in again to continue.
+          </p>
+        )}
+        {linkError && !state.error && (
+          <p className="mb-4 text-sm text-red-700" role="alert">
+            {linkError}
           </p>
         )}
         {(mismatch || state.error) && (

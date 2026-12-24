@@ -1,40 +1,43 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { authLinkErrorFromParams } from "@/lib/auth-links";
 import { safeRedirectPath } from "@/lib/safe-redirect";
-import { createServerClient } from "@supabase/ssr";
-import { secureCookieOptions } from "@/lib/security";
+import { createRouteClient } from "@/lib/supabase/route";
 
-export async function GET(request: Request) {
-  const requestUrl = new URL(request.url);
-  const code = requestUrl.searchParams.get("code");
-  const next = safeRedirectPath(requestUrl.searchParams.get("next"));
-  const response = NextResponse.redirect(new URL(next, requestUrl.origin));
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!code || !url || !key)
+/**
+ * PKCE landing route (`?code=`), used by the password-reset email when its
+ * template still points at {{ .ConfirmationURL }}. It only succeeds in the
+ * browser that requested the email; /auth/confirm handles token-hash links
+ * that work anywhere.
+ */
+export async function GET(request: NextRequest) {
+  const params = request.nextUrl.searchParams;
+  const loginWith = (error: string) =>
+    NextResponse.redirect(new URL(`/login?error=${error}`, request.url));
+
+  const supabaseError = authLinkErrorFromParams(params);
+  if (supabaseError) return loginWith(supabaseError);
+
+  // A token-hash link that was pointed here by mistake still works.
+  if (params.has("token_hash"))
     return NextResponse.redirect(
-      new URL("/login?error=callback", requestUrl.origin),
+      new URL(`/auth/confirm?${params.toString()}`, request.url),
     );
 
-  const supabase = createServerClient(url, key, {
-    cookies: {
-      getAll: () =>
-        request.headers
-          .get("cookie")
-          ?.split("; ")
-          .map((value) => {
-            const [name, ...rest] = value.split("=");
-            return { name, value: rest.join("=") };
-          }) ?? [],
-      setAll: (cookiesToSet) =>
-        cookiesToSet.forEach(({ name, value, options }) =>
-          response.cookies.set(name, value, secureCookieOptions(options)),
-        ),
-    },
-  });
+  const code = params.get("code");
+  if (!code) return loginWith("callback");
+
+  const response = NextResponse.redirect(
+    new URL(safeRedirectPath(params.get("next")), request.url),
+  );
+  const supabase = createRouteClient(request, response);
+  if (!supabase) return loginWith("callback");
+
   const { error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error)
-    return NextResponse.redirect(
-      new URL("/login?error=callback", requestUrl.origin),
-    );
+  if (error) {
+    // Most often: the link was opened in a different browser or app than the
+    // one that requested it, so the PKCE code verifier cookie is missing.
+    console.error("[auth] code exchange failed", error.code, error.message);
+    return loginWith("callback");
+  }
   return response;
 }

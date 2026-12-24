@@ -67,7 +67,10 @@ export async function getProductReviews(
       count: Number(stats.rows[0]?.count ?? 0),
       average: Number(stats.rows[0]?.average ?? 0),
     };
-  } catch {
+  } catch (error) {
+    // Still fail soft, but leave a trace: the page is cached, so a silent
+    // failure here hides every review for the whole revalidate window.
+    console.error("[reviews] load failed", productId, error);
     return EMPTY;
   }
 }

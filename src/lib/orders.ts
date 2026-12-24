@@ -562,9 +562,16 @@ export async function markOrderPaid(
     // expires. Checkout re-checks stock under a row lock either way, so this
     // prevents a confusing dead end rather than an oversell.
     revalidateStorefront();
-    await sendOrderEmail(orderId, "order-confirmed");
-    await autoBookShipment(orderId);
-    const order = await getOrder(orderId);
+    // The payment is committed and this branch runs exactly once, so a failed
+    // email must not stop the courier booking (or the reverse): a retry of
+    // the webhook finds the order already PAID and would never get here.
+    await sendOrderEmail(orderId, "order-confirmed").catch((error) =>
+      console.error("[orders] confirmation email failed:", orderId, error),
+    );
+    await autoBookShipment(orderId).catch((error) =>
+      console.error("[orders] auto-booking crashed:", orderId, error),
+    );
+    const order = await getOrder(orderId).catch(() => undefined);
     if (order)
       await recordLeadOrderPaid(
         order.email,

@@ -159,3 +159,27 @@ export function couponBasePaise(lines: ComboLine[], specialCoupon: boolean) {
     .reduce((sum, line) => sum + line.unitPricePaise * line.qty, 0);
   return subtotal - locked;
 }
+
+/**
+ * A 10-digit Indian mobile number, or null. Accepts the ways customers type
+ * it: spaces, dashes, a leading 0, or +91/91. Couriers (Shadowfax) refuse a
+ * booking without a valid 10-digit mobile, so checkout must not accept
+ * landlines or short numbers that would only fail later, after payment.
+ */
+export function normalizeIndianMobile(phone: string): string | null {
+  let digits = phone.replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
+  else if (digits.length === 11 && digits.startsWith("0"))
+    digits = digits.slice(1);
+  return /^[6-9]\d{9}$/.test(digits) ? digits : null;
+}
+
+/**
+ * Whether an order's money is in hand, so a courier may be booked for it.
+ * A partial refund (say, a goodwill discount) still ships; a full refund, a
+ * failed or an unpaid payment never does. Order status alone is not enough:
+ * a fully refunded order keeps the CONFIRMED status.
+ */
+export function isPaidForShipping(paymentStatus: string) {
+  return paymentStatus === "PAID" || paymentStatus === "PARTIALLY_REFUNDED";
+}

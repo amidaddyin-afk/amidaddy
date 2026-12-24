@@ -2,7 +2,11 @@ import "server-only";
 import { db } from "@/lib/db";
 import { listAdminProducts } from "@/lib/catalog";
 import { listOrders, type OrderRecord } from "@/lib/orders";
-import { shippingProviders } from "@/lib/shipping";
+import {
+  recentBookingFailures,
+  shippingConfigProblem,
+  shippingProviders,
+} from "@/lib/shipping";
 import type { Product } from "@/lib/data";
 import { listAdminReviews, type AdminReview } from "@/lib/reviews";
 import {
@@ -21,6 +25,10 @@ import {
 export type AdminOverview = {
   orders: OrderRecord[];
   shippingProviders: Array<{ id: string; label: string }>;
+  /** Why automatic courier booking is off, when it was meant to be on. */
+  shippingProblem: string | null;
+  /** Latest automatic-booking error per order id. */
+  bookingFailures: Record<string, string>;
   products: Product[];
   customers: Array<{
     id: string;
@@ -93,6 +101,7 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     leadFunnel,
     leads,
     reviews,
+    bookingFailures,
   ] = await Promise.all([
     listOrders().catch(() => []),
     listAdminProducts().catch(() => []),
@@ -138,6 +147,7 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     ),
     listLeads({ limit: 250 }).catch(() => []),
     listAdminReviews().catch(() => []),
+    recentBookingFailures().catch(() => ({}) as Record<string, string>),
   ]);
   const [trafficByRegion, cartAbandonment] = await Promise.all([
     getTrafficByRegion(30).catch(() => []),
@@ -167,6 +177,8 @@ export async function getAdminOverview(): Promise<AdminOverview> {
   return {
     orders,
     shippingProviders: shippingProviders(),
+    shippingProblem: shippingConfigProblem(),
+    bookingFailures,
     products,
     customers: profiles.rows.map((row) => ({
       id: String(row.id),

@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import type { AdminOverview } from "@/lib/admin-data";
 import type { OrderStatus } from "@/lib/orders";
+import { isPaidForShipping } from "@/lib/commerce";
 import { formatInr } from "@/lib/money";
 import {
   adjustVariantStockAction,
@@ -230,9 +231,11 @@ type Couriers = AdminOverview["shippingProviders"];
 function OrderActions({
   order,
   couriers,
+  bookingError,
 }: {
   order: AdminOverview["orders"][number];
   couriers: Couriers;
+  bookingError?: string;
 }) {
   const [fulfillment, fulfillmentAction, fulfillmentPending] = useActionState(
     updateFulfillmentAction,
@@ -254,9 +257,11 @@ function OrderActions({
     linkShipmentAction,
     initial,
   );
+  // Hidden until the payment is in hand; bookShipment re-checks on the server.
   const canBook =
     !order.shipment &&
     !order.trackingNumber &&
+    isPaidForShipping(order.paymentStatus) &&
     (order.status === "CONFIRMED" || order.status === "PROCESSING");
   // Parcels shipped by hand or before the courier integration.
   const canLink =
@@ -276,8 +281,13 @@ function OrderActions({
       {canBook && (
         <form action={bookAction} className="admin-form">
           <input type="hidden" name="orderId" value={order.id} />
+          {bookingError && (
+            <p className="admin-status-error mb-3 text-sm">
+              Automatic booking failed: {bookingError}
+            </p>
+          )}
           <SubmitButton disabled={bookPending} className="btn-ghost">
-            Book courier pickup
+            {bookingError ? "Retry courier pickup" : "Book courier pickup"}
           </SubmitButton>
           <Status state={booking} />
         </form>
@@ -396,9 +406,11 @@ function InventoryForm({ item }: { item: AdminOverview["inventory"][number] }) {
 function OrderCard({
   order,
   couriers,
+  bookingError,
 }: {
   order: AdminOverview["orders"][number];
   couriers: Couriers;
+  bookingError?: string;
 }) {
   const locality = [order.city, order.state, order.postalCode]
     .filter(Boolean)
@@ -485,8 +497,15 @@ function OrderCard({
           {order.shipment && (
             <span>Shipment: {order.shipment.stage.replaceAll("_", " ")}</span>
           )}
+          {!order.shipment && bookingError && (
+            <span className="admin-status-error">Courier booking failed</span>
+          )}
         </div>
-        <OrderActions order={order} couriers={couriers} />
+        <OrderActions
+          order={order}
+          couriers={couriers}
+          bookingError={bookingError}
+        />
       </footer>
     </article>
   );
@@ -617,6 +636,11 @@ export default function AdminPortal({ overview }: { overview: AdminOverview }) {
             </div>
           </AdminSection>
           <AdminSection id="orders" eyebrow="Fulfillment" title="Orders">
+            {overview.shippingProblem && (
+              <p className="admin-status-error mb-4 text-sm" role="alert">
+                Automatic courier booking is off: {overview.shippingProblem}
+              </p>
+            )}
             <div className="admin-heading">
               <input
                 value={orderSearch}
@@ -664,6 +688,7 @@ export default function AdminPortal({ overview }: { overview: AdminOverview }) {
                   key={order.id}
                   order={order}
                   couriers={overview.shippingProviders}
+                  bookingError={overview.bookingFailures[order.id]}
                 />
               ))}
               {visibleOrders.length === 0 && (

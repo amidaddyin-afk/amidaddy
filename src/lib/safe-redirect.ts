@@ -17,3 +17,13 @@ export function safeRedirectPath(value: unknown, fallback = "/account") {
     return fallback;
   }
 }
+
+/**
+ * Where an auth email link lands once verified. A password-reset link must
+ * reach the "choose a new password" form, whatever `next` says, or the
+ * visitor is signed in without ever setting the password they asked to reset.
+ */
+export function emailLinkDestination(type: string, next: unknown) {
+  if (type === "recovery") return "/reset-password";
+  return safeRedirectPath(next, "/account");
+}

@@ -10,6 +10,8 @@ import {
   isCustomerCancellationAllowed,
   isFulfillmentTransitionAllowed,
   refundablePaise,
+  isPaidForShipping,
+  normalizeIndianMobile,
   shippingPaise,
 } from "../src/lib/commerce.ts";
 import { includedGstPaise } from "../src/lib/money.ts";
@@ -171,4 +173,31 @@ test("the next-tier prompt names how many more bottles are needed", () => {
   assert.equal(nextComboTier(3)?.totalPaise, 287_600);
   // Nothing left to unlock at the top tier.
   assert.equal(nextComboTier(4), null);
+});
+
+test("checkout phone numbers normalise to the 10 digits couriers need", () => {
+  assert.equal(normalizeIndianMobile("98765 43210"), "9876543210");
+  assert.equal(normalizeIndianMobile("+91 98765-43210"), "9876543210");
+  assert.equal(normalizeIndianMobile("919876543210"), "9876543210");
+  assert.equal(normalizeIndianMobile("09876543210"), "9876543210");
+  assert.equal(normalizeIndianMobile("(+91) 6123 456 789"), "6123456789");
+});
+
+test("numbers a courier would reject are refused at checkout", () => {
+  for (const bad of [
+    "12345678", // the old 8-character minimum
+    "987654321", // 9 digits
+    "5876543210", // Indian mobiles start 6-9
+    "022 2345 6789", // landline
+    "98765432101", // 11 digits without a leading 0
+    "",
+  ])
+    assert.equal(normalizeIndianMobile(bad), null, bad);
+});
+
+test("a courier is only booked once the payment is in hand", () => {
+  assert.equal(isPaidForShipping("PAID"), true);
+  assert.equal(isPaidForShipping("PARTIALLY_REFUNDED"), true);
+  for (const status of ["UNPAID", "FAILED", "REFUNDED", ""])
+    assert.equal(isPaidForShipping(status), false, status);
 });
