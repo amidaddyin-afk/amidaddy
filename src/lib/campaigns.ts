@@ -6,6 +6,7 @@ import {
   listStalledCheckouts,
   markLeadAbandoned,
 } from "@/lib/leads";
+import { escapeHtml } from "@/lib/html";
 import { brandedEmailHtml, sendMail } from "@/lib/mailer";
 
 const SIGNED_UP_NO_ORDER_HOURS = 48;
@@ -33,7 +34,7 @@ export async function runLeadNurtureCampaigns() {
       idempotencyKey: `signup-no-order-${lead.email}`,
       subject: "Still deciding? Your Amidaddy scent is waiting",
       html: brandedEmailHtml(
-        `<h1>Still deciding?</h1><p>You created an Amidaddy account${lead.fullName ? `, ${lead.fullName}` : ""} but haven't placed your first order yet. Have a look through the collection whenever you're ready.</p><p><a style="color:#d8b77a" href="${appUrl}/shop">Browse the collection</a></p><p style="opacity:.6;font-size:12px">You're receiving this because you created an account at amidaddy.in. <a style="color:#d8b77a" href="${appUrl}/unsubscribe?email=${encodeURIComponent(lead.email)}">Unsubscribe</a></p>`,
+        `<h1>Still deciding?</h1><p>You created an Amidaddy account${lead.fullName ? `, ${escapeHtml(lead.fullName)}` : ""} but haven't placed your first order yet. Have a look through the collection whenever you're ready.</p><p><a style="color:#d8b77a" href="${appUrl}/shop">Browse the collection</a></p><p style="opacity:.6;font-size:12px">You're receiving this because you created an account at amidaddy.in. <a style="color:#d8b77a" href="${appUrl}/unsubscribe?email=${encodeURIComponent(lead.email)}">Unsubscribe</a></p>`,
       ),
     });
     signupNudges += 1;

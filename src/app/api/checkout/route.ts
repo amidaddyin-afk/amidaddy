@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { publicErrorMessage } from "@/lib/public-error";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { takeRequestLimit } from "@/lib/request-rate-limit";
@@ -125,11 +126,11 @@ export async function POST(request: NextRequest) {
       totals: pending,
     });
   } catch (error) {
+    // Logged so a failed checkout can be diagnosed; only our own
+    // customer-facing messages are sent back, never database errors.
+    console.error("[checkout] failed:", error);
     return NextResponse.json(
-      {
-        error:
-          error instanceof Error ? error.message : "Unable to begin checkout.",
-      },
+      { error: publicErrorMessage(error, "Unable to begin checkout.") },
       { status: 400 },
     );
   }
