@@ -17,6 +17,7 @@ import { db, transaction } from "@/lib/db";
 import { includedGstPaise } from "@/lib/money";
 import { revalidateStorefront } from "@/lib/revalidate-storefront";
 import { recordLeadCheckoutStarted, recordLeadOrderPaid } from "@/lib/leads";
+import { escapeHtml } from "@/lib/html";
 import { brandedEmailHtml, sendMail } from "@/lib/mailer";
 import { autoBookShipment, cancelActiveShipment } from "@/lib/shipping";
 
@@ -869,7 +870,7 @@ export async function sendOrderEmail(orderId: string, template: string) {
     .map(
       (line) =>
         `<tr style="border-bottom:1px solid #e0d9ce">
-          <td style="padding:12px;text-align:left">${line.name}<br/><span style="font-size:12px;color:#999">${line.size}</span></td>
+          <td style="padding:12px;text-align:left">${escapeHtml(line.name)}<br/><span style="font-size:12px;color:#999">${escapeHtml(line.size)}</span></td>
           <td style="padding:12px;text-align:center">${line.qty}</td>
           <td style="padding:12px;text-align:right">₹${(line.unitPricePaise / 100).toLocaleString("en-IN")}</td>
           <td style="padding:12px;text-align:right"><strong>₹${(line.lineTotalPaise / 100).toLocaleString("en-IN")}</strong></td>
@@ -885,7 +886,7 @@ export async function sendOrderEmail(orderId: string, template: string) {
         </div>
 
         <h1 style="font-size:24px;margin:20px 0;text-align:center">${emailSubject(template, order.id)}</h1>
-        <p style="text-align:center;color:#666;margin-bottom:30px">Order #${order.id}</p>
+        <p style="text-align:center;color:#666;margin-bottom:30px">Order #${escapeHtml(order.id)}</p>
 
         <div style="background:#f9f7f3;padding:15px;margin-bottom:30px;border-radius:4px">
           <p style="margin:0;color:#333"><strong>Status:</strong> ${order.status.replaceAll("_", " ")}</p>
@@ -943,23 +944,23 @@ export async function sendOrderEmail(orderId: string, template: string) {
         <div style="background:#f9f7f3;padding:15px;margin-bottom:20px;border-radius:4px">
           <h4 style="margin:0 0 10px;font-size:14px">Shipping Address</h4>
           <p style="margin:0;font-size:13px;line-height:1.6">
-            ${order.customerName}<br/>
-            ${order.address}<br/>
-            ${order.city}${order.state ? ", " + order.state : ""} ${order.postalCode ?? ""}<br/>
-            ${order.country}
+            ${escapeHtml(order.customerName)}<br/>
+            ${escapeHtml(order.address)}<br/>
+            ${escapeHtml(order.city)}${order.state ? ", " + escapeHtml(order.state) : ""} ${escapeHtml(order.postalCode)}<br/>
+            ${escapeHtml(order.country)}
           </p>
         </div>
 
         ${
           order.trackingUrl
             ? `<div style="text-align:center;margin-bottom:20px">
-          <a href="${order.trackingUrl}" style="background:#d8b77a;color:#fff;padding:12px 30px;text-decoration:none;border-radius:4px;display:inline-block">Track Your Order</a>
+          <a href="${escapeHtml(order.trackingUrl)}" style="background:#d8b77a;color:#fff;padding:12px 30px;text-decoration:none;border-radius:4px;display:inline-block">Track Your Order</a>
         </div>`
             : ""
         }
 
         <div style="text-align:center;margin-top:30px;padding-top:20px;border-top:1px solid #e0d9ce">
-          <a href="${appUrl}/account/orders/${order.id}" style="color:#d8b77a;text-decoration:none;font-size:14px">View full order details</a>
+          <a href="${escapeHtml(appUrl)}/account/orders/${encodeURIComponent(order.id)}" style="color:#d8b77a;text-decoration:none;font-size:14px">View full order details</a>
         </div>
 
         <div style="text-align:center;margin-top:30px;padding-top:20px;border-top:1px solid #e0d9ce;font-size:12px;color:#999">

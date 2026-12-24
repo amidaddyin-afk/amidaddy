@@ -189,6 +189,9 @@ export default function ProductDetail({
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("size");
     if (requested !== "20ml" && requested !== "100ml") return;
+    // A one-time read of the URL after hydration, by design (see above):
+    // initialising state from window would mismatch the prerendered HTML.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (available.some((item) => item.name === requested)) setSize(requested);
     // Only on mount: after this the shopper's own size clicks own the state.
     // eslint-disable-next-line react-hooks/exhaustive-deps

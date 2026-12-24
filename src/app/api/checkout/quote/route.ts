@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { publicErrorMessage } from "@/lib/public-error";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { quoteCheckout } from "@/lib/orders";
@@ -48,11 +49,11 @@ export async function POST(request: NextRequest) {
     const quote = await quoteCheckout({ ...parsed.data, email });
     return NextResponse.json(quote);
   } catch (error) {
+    // Logged so a failed checkout can be diagnosed; only our own
+    // customer-facing messages are sent back, never database errors.
+    console.error("[checkout-quote] failed:", error);
     return NextResponse.json(
-      {
-        error:
-          error instanceof Error ? error.message : "Unable to apply coupon.",
-      },
+      { error: publicErrorMessage(error, "Unable to apply coupon.") },
       { status: 400 },
     );
   }
