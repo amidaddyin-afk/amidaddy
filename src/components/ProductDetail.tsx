@@ -248,7 +248,7 @@ export default function ProductDetail({
     <main
       data-surface="story"
       className="product-page cinematic"
-      data-world={hasHeroFilm ? product.slug : undefined}
+      data-world={hasHeroFilm ? product.slug : "set"}
     >
       {/* ---- cinematic hero: the campaign frame, the name, the first CTA ---- */}
       <section
