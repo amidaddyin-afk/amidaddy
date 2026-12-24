@@ -29,6 +29,7 @@ export default function ReviewForm({
   // this visitor is signed in is read here in the browser. The server action
   // re-checks the session; this only decides which prompt to show.
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [verified, setVerified] = useState(true);
   const [open, setOpen] = useState(false);
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
@@ -49,7 +50,10 @@ export default function ReviewForm({
     // promise chain that lands in .catch like any other failure.
     Promise.resolve()
       .then(() => createClient().auth.getSession())
-      .then(({ data }) => setSignedIn(Boolean(data.session)))
+      .then(({ data }) => {
+        setSignedIn(Boolean(data.session));
+        setVerified(Boolean(data.session?.user.email_confirmed_at));
+      })
       .catch(() => setSignedIn(false));
   }, []);
 
@@ -73,6 +77,14 @@ export default function ReviewForm({
         >
           Sign in to write a review
         </Link>
+      </div>
+    );
+
+  // The server action refuses unverified accounts; say so before they write.
+  if (!verified)
+    return (
+      <div className="pdp-review-cta">
+        <p>Verify your email address to write a review.</p>
       </div>
     );
 

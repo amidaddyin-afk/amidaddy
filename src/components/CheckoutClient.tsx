@@ -275,8 +275,9 @@ export default function CheckoutClient() {
                   autoComplete="tel"
                   inputMode="tel"
                   type="tel"
-                  minLength={8}
+                  minLength={10}
                   maxLength={20}
+                  title="10-digit mobile number, e.g. 98765 43210"
                   pattern="[+0-9 ()-]{8,20}"
                   placeholder="+91 98765 43210"
                 />

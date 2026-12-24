@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { strayAuthLinkTarget } from "@/lib/auth-links";
 import { requestUsesHttps, secureCookieOptions } from "@/lib/security";
 
 function adminSessionExpired(lastSignInAt?: string) {
@@ -22,6 +23,15 @@ export async function proxy(request: NextRequest) {
     secureUrl.protocol = "https:";
     return NextResponse.redirect(secureUrl, 308);
   }
+  // An auth email link that fell back to the Site URL (template or redirect
+  // allow-list misconfigured) would otherwise leave the visitor on the
+  // homepage, signed out, with no explanation.
+  const authLinkTarget = strayAuthLinkTarget(
+    request.nextUrl.pathname,
+    request.nextUrl.searchParams,
+  );
+  if (authLinkTarget)
+    return NextResponse.redirect(new URL(authLinkTarget, request.url));
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;

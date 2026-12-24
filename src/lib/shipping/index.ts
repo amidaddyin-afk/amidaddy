@@ -173,21 +173,86 @@ export async function linkShipment(
   return shipment.stage;
 }
 
+/**
+ * Why automatic booking is switched off, or null when it is on or was never
+ * asked for. Leaving SHIPPING_PROVIDER unset means "admins ship by hand";
+ * setting it with credentials missing is a mistake worth shouting about.
+ */
+export function shippingConfigProblem() {
+  if (!process.env.SHIPPING_PROVIDER?.trim() || activeProvider()) return null;
+  return configProblem();
+}
+
+async function recordBookingFailure(orderId: string, error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  console.error("[shipping] auto-booking failed:", orderId, message);
+  await transaction((client) =>
+    appendAuditEvent(client, null, "shipment.booking_failed", {
+      orderId,
+      error: message,
+    }),
+  ).catch(() => {});
+}
+
 /** Called after payment. A courier failure must never undo a payment, so it
- *  is logged to the activity feed and the admin books from the order card. */
+ *  is logged to the activity feed, shown on the admin order card, and retried
+ *  by the daily maintenance cron (bookPendingShipments). */
 export async function autoBookShipment(orderId: string) {
-  if (!activeProvider()) return;
+  if (!activeProvider()) {
+    const problem = shippingConfigProblem();
+    if (problem) await recordBookingFailure(orderId, problem);
+    return false;
+  }
   try {
     await bookShipment(orderId);
+    return true;
   } catch (error) {
-    console.error("[shipping] auto-booking failed:", orderId, error);
-    await transaction((client) =>
-      appendAuditEvent(client, null, "shipment.booking_failed", {
-        orderId,
-        error: error instanceof Error ? error.message : String(error),
-      }),
-    ).catch(() => {});
+    await recordBookingFailure(orderId, error);
+    return false;
   }
+}
+
+/** How far back the cron looks for paid orders that never got a booking.
+ *  Older ones were most likely shipped by hand without being marked. */
+const BOOKING_RETRY_DAYS = 7;
+
+/**
+ * Books every recent paid order that has no courier booking yet: the courier
+ * was down, rejected the payload, or the post-payment step never ran. An order
+ * with any shipment (even a cancelled one) or a tracking number is left alone,
+ * so a hand-shipped or deliberately cancelled booking is never redone.
+ */
+export async function bookPendingShipments() {
+  if (!activeProvider()) return { booked: 0, failed: 0 };
+  const { rows } = await db().query<{ id: string }>(
+    `select o.id from public.orders o
+      where o.status in ('CONFIRMED','PROCESSING')
+        and o.payment_status = 'PAID'
+        and o.tracking_number is null
+        and o.created_at > now() - make_interval(days => $1)
+        and not exists (select 1 from public.shipments s where s.order_id = o.id)
+      order by o.created_at
+      limit 50`,
+    [BOOKING_RETRY_DAYS],
+  );
+  let booked = 0;
+  for (const { id } of rows) if (await autoBookShipment(id)) booked++;
+  return { booked, failed: rows.length - booked };
+}
+
+/** Latest booking failure per order, for orders still waiting on a booking. */
+export async function recentBookingFailures(): Promise<Record<string, string>> {
+  const { rows } = await db().query<{ order_id: string; error: string }>(
+    `select distinct on (metadata->>'orderId') metadata->>'orderId' order_id, metadata->>'error' error
+       from public.audit_logs
+      where event = 'shipment.booking_failed'
+        and created_at > now() - make_interval(days => $1)
+      order by metadata->>'orderId', created_at desc`,
+    [BOOKING_RETRY_DAYS + 1],
+  );
+  return Object.fromEntries(
+    rows.map((row) => [String(row.order_id), String(row.error)]),
+  );
 }
 
 /** Pulls the courier's full history and moves the order along with it. */

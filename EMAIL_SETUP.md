@@ -55,6 +55,19 @@ Signup is confirmed with a 6-digit code the customer types into the app, not a "
 3. Leave "OTP expiry" under Authentication → Providers → Email at its default (1 hour) or shorten it if you prefer.
 4. The app posts the code to `/verify-email` (see `src/features/auth/verify-email-form.tsx`), which calls Supabase's `verifyOtp`. No code change is needed on your side beyond this template edit — this is a one-time Supabase dashboard configuration step.
 
+### Links in the other auth emails (reset password, magic link, change email)
+
+Point every link-based template at `/auth/confirm` with the token hash, not `{{ .ConfirmationURL }}`. A `{{ .ConfirmationURL }}` link only works in the browser that requested it, so it fails when opened in Gmail's in-app browser or on another device.
+
+- **Reset password**: `<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery">Choose a new password</a>`
+- **Magic link**: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=magiclink`
+- **Change email address**: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email_change`
+- **Invite user**: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite`
+
+Under Authentication → URL Configuration, set **Site URL** to `https://amidaddy.in` (the default is `http://localhost:3000`, which gives "site can't be reached" on every link) and add `https://amidaddy.in/**` to **Redirect URLs**.
+
+If a link still arrives the old way, the app now redirects it to the right handler. A failed link lands on `/login` with an explanation instead of a blank sign-in form.
+
 ## 5. Lead tracking and nurture emails
 
 Every signup and checkout is recorded in `public.leads` regardless of whether it becomes an order (`src/lib/leads.ts`). A cron job at `/api/maintenance` (scheduled by `vercel.ts` once daily at 03:00 UTC — Vercel's Hobby plan only allows daily cron schedules) sends two one-time nurture emails through the same Resend account, logged in `notification_logs.campaign`:
