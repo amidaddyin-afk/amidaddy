@@ -9,6 +9,7 @@
 @import "../styles/redesign/pdp.css";
 @import "../styles/redesign/chrome.css";
 @import "../styles/redesign/journey.css";
+@import "../styles/redesign/scroll-film.css";
 
 /* 2026 commerce storefront redesign */
 body .site-header {
@@ -93,12 +94,12 @@ body .wordmark-title {
    chip states the size without competing with the price and the CTA. */
 body .shop-page .size-chip {
   background: transparent;
-  border: 1px solid rgb(23 27 25 / 0.2);
+  border: 1px solid var(--line);
   color: var(--fg-muted);
 }
 body .shop-page .size-chip.active {
   background: transparent;
-  border-color: rgb(23 27 25 / 0.55);
+  border-color: var(--line-strong);
   color: var(--fg);
 }
 /* The one deliberate high-contrast element per card: the buy action. Keeping
@@ -718,7 +719,9 @@ html {
 }
 body {
   margin: 0;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden makes body its own scroll container, and nothing
+     inside it can then be position: sticky against the page. */
+  overflow-x: clip;
   background: var(--ink);
   color: var(--paper);
   font-family: var(--font-sans), sans-serif;
@@ -971,14 +974,25 @@ main.house-home {
   text-align: center;
   text-transform: none;
 }
-/* The header scrolls away with the page rather than floating over it: a fixed
-   bar tracked the reader down every page and covered the photography. Search
-   and the bag are reachable from the top of the document and from the footer. */
+/* The header slides away while reading down, so it never covers the
+   photography, and returns on the first scroll up: menu, search and the bag
+   are one flick away anywhere on a long page. */
 .site-header {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 70;
   background: var(--color-obsidian);
-  transition: border 0.35s ease;
+  transition:
+    border 0.35s ease,
+    transform 0.35s var(--ease-premium);
+}
+.site-header.is-tucked:not(:focus-within) {
+  transform: translate3d(0, -100%, 0);
+}
+/* The wrapper is only as tall as the header, which would leave it nothing to
+   stick within. With no box of its own the header sticks to the page. */
+[data-surface="chrome"]:has(> .site-header) {
+  display: contents;
 }
 .site-header.scrolled {
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
@@ -8599,28 +8613,30 @@ body
   body .admin-shell .admin-status-ok {
     color: #7ad3a0;
   }
-  .house-entry-price b {
-    color: #ff7d8b;
-  }
-  /* Multiply blends the shot's pale studio ground into a light page; on a
-     dark page it crushes the whole photo to near black. Shown as-is here,
-     dimmed a touch and faded in over a longer run so it settles into the
-     card rather than glaring. */
-  .house-entry-shot {
-    mix-blend-mode: normal;
-    filter: brightness(0.82);
-    -webkit-mask-image: linear-gradient(to right, transparent 5%, #000 70%);
-    mask-image: linear-gradient(to right, transparent 5%, #000 70%);
-  }
-  .house-entry-card[data-featured] .house-entry-shot {
-    -webkit-mask-image: linear-gradient(to right, transparent 5%, #000 55%);
-    mask-image: linear-gradient(to right, transparent 5%, #000 55%);
-  }
   /* The PDP's dark override flips --accent to light but kept the light
      scheme's light --accent-fg, so filled accent buttons lost their label. */
   body .cinematic {
     --accent-fg: #171b19;
   }
+}
+
+/* The homepage is dark in both schemes, so these are unconditional. */
+.house-entry-price b {
+  color: #ff7d8b;
+}
+/* Multiply blends the shot's pale studio ground into a light page; on a
+   dark page it crushes the whole photo to near black. Shown as-is here,
+   dimmed a touch and faded in over a longer run so it settles into the
+   card rather than glaring. */
+.house-entry-shot {
+  mix-blend-mode: normal;
+  filter: brightness(0.82);
+  -webkit-mask-image: linear-gradient(to right, transparent 5%, #000 70%);
+  mask-image: linear-gradient(to right, transparent 5%, #000 70%);
+}
+.house-entry-card[data-featured] .house-entry-shot {
+  -webkit-mask-image: linear-gradient(to right, transparent 5%, #000 55%);
+  mask-image: linear-gradient(to right, transparent 5%, #000 55%);
 }
 
 /* Order status filter chips above the admin order list. */

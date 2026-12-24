@@ -31,12 +31,16 @@ export default function ProductCard({
   index = 0,
   initialSize,
   lockSize = false,
+  allSizes = false,
   navType,
 }: {
   product: Product;
   index?: number;
   initialSize?: "20ml" | "100ml";
   lockSize?: boolean;
+  /** Offer every size with `initialSize` preselected, instead of only that
+   *  one. For grids that show each fragrance once. */
+  allSizes?: boolean;
   /** View-transition type carried on the card's links, e.g. ["nav-forward"].
    *  Set by /shop so shop -> product slides; unset elsewhere (home) so those
    *  navigations keep only the shared-element morph. */
@@ -195,7 +199,9 @@ export default function ProductCard({
         {!lockSize && (
           <div className="mt-5 flex gap-2" aria-label="Choose bottle size">
             {product.variants
-              .filter((item) => !initialSize || item.name === initialSize)
+              .filter(
+                (item) => allSizes || !initialSize || item.name === initialSize,
+              )
               .map((item) => (
                 <button
                   key={item.id}

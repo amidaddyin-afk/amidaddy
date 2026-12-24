@@ -5,6 +5,15 @@ import type { MotionValue } from "framer-motion";
 import { useJourneyMotion } from "./useJourneyMotion";
 import { useScrubbedVideo } from "./useScrubbedVideo";
 
+/** A visitor on Data Saver keeps the poster: the film is not worth their pack.
+ *  The API is absent on Safari, which counts as fine to load. */
+function savesData() {
+  const { connection } = navigator as Navigator & {
+    connection?: { saveData?: boolean };
+  };
+  return connection?.saveData === true;
+}
+
 /**
  * The scroll-scrubbed backdrop for one chapter.
  *
@@ -24,12 +33,16 @@ import { useScrubbedVideo } from "./useScrubbedVideo";
  * stays, nothing seeks, and the chapter reads as an ordinary editorial section.
  */
 export default function ChapterFilm({
+  basePath = "/site/scent-school/film",
   id,
   progress,
   alt,
   hasMobile = true,
+  sameFrame = false,
 }: {
-  /** Basename under /site/scent-school/film, e.g. "opening". */
+  /** Public folder holding the clip. Product pages point at their own. */
+  basePath?: string;
+  /** Basename under `basePath`, e.g. "opening". */
   id: string;
   /** 0..1 scroll progress for this chapter. */
   progress: MotionValue<number>;
@@ -41,6 +54,12 @@ export default function ChapterFilm({
   alt: string;
   /** False when no portrait master exists and the wide crop is used instead. */
   hasMobile?: boolean;
+  /**
+   * True when both files show the same upright frame at two sizes, 720 and 1080
+   * wide. The choice is then about pixels: a screen that cannot show more than
+   * the small one gets it, which decodes faster and so scrolls smoother.
+   */
+  sameFrame?: boolean;
 }) {
   // Either the OS setting or the page toggle is enough to fall back to the
   // poster; the hook also holds motion off until mount, so SSR and the first
@@ -57,21 +76,24 @@ export default function ChapterFilm({
   // before a source is attached: swapping mid-scroll would drop the frame.
   useEffect(() => {
     const query = window.matchMedia("(max-width: 63.999rem)");
-    const pick = () =>
-      setVariant(query.matches && hasMobile ? "mobile" : "desktop");
+    const pick = () => {
+      const enough =
+        sameFrame && window.innerHeight * window.devicePixelRatio <= 1280;
+      setVariant((query.matches && hasMobile) || enough ? "mobile" : "desktop");
+    };
     pick();
     query.addEventListener("change", pick);
     return () => query.removeEventListener("change", pick);
-  }, [hasMobile]);
+  }, [hasMobile, sameFrame]);
 
   // Attach the source shortly before the chapter arrives, not on mount.
   useEffect(() => {
     const host = hostRef.current;
-    if (!host || !mounted || reduce || !variant || src) return;
+    if (!host || !mounted || reduce || !variant || src || savesData()) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          setSrc(`/site/scent-school/film/${id}-${variant}.mp4`);
+          setSrc(`${basePath}/${id}-${variant}.mp4`);
           observer.disconnect();
         }
       },
@@ -81,7 +103,7 @@ export default function ChapterFilm({
     );
     observer.observe(host);
     return () => observer.disconnect();
-  }, [id, variant, src, reduce, mounted]);
+  }, [basePath, id, variant, src, reduce, mounted]);
 
   // Skipping releases the video: a paused element still holds decoded frames,
   // and stopping that work is the point of skipping. Derived during render
@@ -95,7 +117,7 @@ export default function ChapterFilm({
     enabled: !reduce && !!activeSrc && !failed,
   });
 
-  const poster = `/site/scent-school/film/${id}-${variant ?? "desktop"}.jpg`;
+  const poster = `${basePath}/${id}-${variant ?? "desktop"}.jpg`;
 
   return (
     <div ref={hostRef} className="chapter-film" aria-hidden="true">

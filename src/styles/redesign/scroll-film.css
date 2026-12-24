@@ -1,0 +1,854 @@
+/* Scroll films: the pinned campaign film on each fragrance page, the four
+   chapters on the homepage, and the fragrance-coloured world around them. */
+
+/* ---------- One world per fragrance ---------- */
+
+/* The hue comes from the bottle. --world-lit is the glow behind the picture,
+   --world the ground it falls into. */
+:is([data-world], .scent-chapter) {
+  --world: #101211;
+  --world-lit: #2a2d2b;
+  --world-tint: #d9cfc0;
+  --ink: var(--world);
+}
+:is([data-world="old-love"], .scent-chapter[data-fragrance="old-love"]) {
+  --world: #14080a;
+  --world-lit: #5a1119;
+  --world-tint: #f0b9ae;
+}
+:is([data-world="heavenly"], .scent-chapter[data-fragrance="heavenly"]) {
+  --world: #15110d;
+  --world-lit: #5b4732;
+  --world-tint: #f1dcb8;
+}
+:is([data-world="coldwar"], .scent-chapter[data-fragrance="coldwar"]) {
+  --world: #071218;
+  --world-lit: #10465e;
+  --world-tint: #a5dbf1;
+}
+:is([data-world="billionaire"], .scent-chapter[data-fragrance="billionaire"]) {
+  --world: #0f0d0c;
+  --world-lit: #43322a;
+  --world-tint: #e6c7ac;
+}
+
+/* The whole product page lives in that world, in both colour schemes. The
+   names are the ones the PDP rules already read. */
+body .product-page.cinematic[data-world] {
+  color-scheme: dark;
+  --bg: var(--world);
+  --bg-raised: color-mix(in oklab, var(--world) 88%, #fff);
+  --bg-band: color-mix(in oklab, var(--world) 92%, #fff);
+  --fg: #f3f0ea;
+  --fg-muted: #bdb8af;
+  --fg-subtle: #bdb8af;
+  --line: rgba(243, 240, 234, 0.18);
+  --line-strong: rgba(243, 240, 234, 0.42);
+  --accent: #f3f0ea;
+  --accent-fg: #14110f;
+  --cine-ink: var(--world);
+  --cine-on-ink: #f3f0ea;
+  --cine-paper: #f3f0ea;
+  --cine-paper-dim: #bdb8af;
+  --cine-paper-faint: #a39e96;
+  --cine-gold: var(--world-tint);
+  --cine-line: rgba(243, 240, 234, 0.18);
+  --hero-ink: var(--world);
+  --hero-light: var(--world-lit);
+  background: var(--world);
+  color: var(--fg);
+}
+/* Every customer page shares one dark room, in both colour schemes, so the
+   store reads as one place from the homepage to the receipt. The palette is
+   set on the root for the chrome and overlays, and again on <main> because
+   `body .cinematic` sets its own. The admin keeps following the scheme. */
+:root:not(:has(.admin-shell)),
+body main:not(.admin-shell, .product-page) {
+  color-scheme: dark;
+  --color-paper: #121412;
+  --color-obsidian: #f3f0ea;
+  --color-graphite: #bdb8af;
+  --bg: #121412;
+  --bg-raised: #1c201e;
+  --bg-band: #191c1a;
+  --fg: #f3f0ea;
+  --fg-muted: #bdb8af;
+  --fg-subtle: #bdb8af;
+  --line: rgba(243, 240, 234, 0.16);
+  --line-strong: rgba(243, 240, 234, 0.42);
+  --accent: #f3f0ea;
+  --accent-fg: #14110f;
+  --color-ember-red: #f3f0ea;
+  --color-signal-blue: #f3f0ea;
+  --cine-ink: #f3f0ea;
+  --cine-on-ink: #14110f;
+  --cine-paper: #f3f0ea;
+  --cine-paper-dim: #bdb8af;
+  --cine-paper-faint: #a39e96;
+  --cine-gold: #f3f0ea;
+  --cine-line: rgba(243, 240, 234, 0.16);
+}
+:root:not(:has(.admin-shell)) {
+  --chrome-bg: #0d0f0e;
+}
+:root:not(:has(.admin-shell)) [data-surface="chrome"] {
+  --bg: #0d0f0e;
+  --bg-raised: #191c1a;
+  --fg: #f3f0ea;
+  --fg-muted: #bdb8af;
+}
+body main:not(.admin-shell, .product-page) {
+  background: var(--bg);
+  color: var(--fg);
+}
+/* Status colours tuned for a light page, re-tuned for this one. */
+body .checkout-shell .coupon-feedback {
+  color: #75e0a7;
+}
+body .checkout-shell .coupon-feedback .coupon-error {
+  color: #fda29b;
+}
+body .checkout-shell .error-banner {
+  border-color: #f97066;
+  background: #3d1410;
+  color: #fecdca;
+}
+body .auth-shell [role="alert"] {
+  color: #ff8a80;
+}
+/* The header sits in the page flow now, so the clearance these pages kept for a
+   fixed one was only an empty band above their first line. */
+body :is(.checkout-shell, .auth-shell, .policy-shell) {
+  padding-top: clamp(2.5rem, 7vh, 5rem);
+}
+body :is(.auth-shell, .system-state, .empty-state) {
+  min-height: calc(100svh - 7rem);
+  padding-block: clamp(2.5rem, 7vh, 5rem);
+}
+/* A lone card, with no picture beside it, sits in the middle. */
+body .auth-shell:has(> .auth-panel:only-child) {
+  grid-template-columns: 1fr;
+}
+/* Long reading sits straight on the page. As a panel with no padding, its text
+   ran along the panel's edge. */
+body .policy-shell .policy-document {
+  background: none;
+}
+/* The one thing to do on an account form is filled, like every other buy or
+   continue button in the store. */
+body .auth-panel form button[type="submit"] {
+  width: 100%;
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--accent-fg);
+}
+body .auth-panel form button[type="submit"]:hover:not(:disabled) {
+  background: #d9d3c8;
+}
+/* The marks are black line art; on a dark page the ink flips to light. */
+body .certifications:not(.certifications--overlay) img {
+  filter: invert(1) brightness(1.9);
+}
+
+[data-world] .pdp-review-error {
+  color: #ff8a80;
+}
+[data-world] .pdp-object {
+  scroll-margin-top: 0;
+}
+
+/* ---------- The stage ---------- */
+
+.scent-film {
+  position: relative;
+  /* Five beats, a little over one screen of scroll each. */
+  height: 640svh;
+  color: #f3f0ea;
+}
+.scent-film-stage,
+.scent-chapter-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  /* The film's width. The words and the ingredients are placed from it, so
+     everything on the stage lines up with the edges of the picture. */
+  --pic: min(56.25svh, 46vw);
+  --edge: clamp(1.5rem, 5vw, 6rem);
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(
+    ellipse 62% 70% at 50% 46%,
+    var(--world-lit),
+    var(--world) 78%
+  );
+}
+/* The name, set as large as the stage and passing behind the picture. */
+.scent-film-word {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  left: 0;
+  translate: 0 -54%;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(9rem, 33vw, 34rem);
+  line-height: 0.8;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: var(--world-tint);
+  opacity: 0.075;
+  pointer-events: none;
+}
+/* The whole frame of the film, uncropped, with a clean edge. */
+.scent-film-picture {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: var(--pic);
+  translate: -50% 0;
+  overflow: hidden;
+  box-shadow: 0 0 5rem rgba(0, 0, 0, 0.45);
+}
+.scent-film-zoom {
+  position: absolute;
+  inset: 0;
+}
+/* Only where words sit on the film itself, which is on phones. */
+.scent-film-veil {
+  display: none;
+}
+
+/* ---------- Beats ---------- */
+
+.scent-beat {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+}
+/* Until the script takes over, only the opening shows. */
+.scent-film:not([data-static]) .scent-beat:not(.scent-beat--opening) {
+  opacity: 0;
+}
+.scent-film :is(h2, h3),
+.scent-chapter h3 {
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 400;
+  text-wrap: balance;
+}
+/* Beside the picture, not over it: the first frame is often the bottle, and a
+   headline across its label makes both unreadable. */
+.scent-beat--opening {
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+  padding-left: var(--edge);
+}
+.scent-beat--opening h2 {
+  max-width: 6.2em;
+  font-size: clamp(2.6rem, 4.3vw, 5rem);
+  line-height: 0.98;
+  text-shadow: 0 0 2.5rem rgba(0, 0, 0, 0.55);
+}
+.scent-beat--opening p {
+  font-size: 1rem;
+  text-shadow: 0 0 1rem rgba(0, 0, 0, 0.8);
+}
+
+.scent-beat-copy {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  width: calc(50% - var(--pic) / 2 - var(--edge) - 2vw);
+  translate: 0 -50%;
+}
+[data-side="left"] .scent-beat-copy {
+  left: var(--edge);
+}
+[data-side="right"] .scent-beat-copy {
+  left: calc(50% + var(--pic) / 2 + var(--edge));
+}
+.scent-beat--notes h3 {
+  font-family: var(--font-sans), sans-serif;
+  font-size: 1rem;
+  letter-spacing: 0;
+  color: var(--world-tint);
+}
+.scent-beat--notes h3 span {
+  display: block;
+  margin-top: 0.15rem;
+  color: #bdb8af;
+}
+.scent-beat--notes ul {
+  margin: 0.9rem 0 1.2rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.9rem, 3vw, 3.1rem);
+  line-height: 1.08;
+}
+/* Billionaire's base has eight. */
+.scent-beat--notes ul:has(li:nth-child(6)) {
+  font-size: clamp(1.5rem, 2.1vw, 2.3rem);
+}
+.scent-beat-copy p {
+  max-width: 34ch;
+  color: #d6d1c8;
+  font-size: 1.02rem;
+  line-height: 1.6;
+}
+
+/* ---------- Ingredients ---------- */
+
+/* Centred in the column the words leave free, reaching a little over the edge
+   of the film so the two share one space. */
+.scent-cutout {
+  position: absolute;
+  top: 50%;
+  width: min(calc(56% - var(--pic) / 2), 44rem);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.scent-cutout img,
+.note-drift img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+[data-side="left"] .scent-cutout {
+  left: calc(75% + var(--pic) / 4);
+}
+[data-side="right"] .scent-cutout {
+  left: calc(25% - var(--pic) / 4);
+}
+
+/* The name on one side of the bottle and what to do next on the other, on the
+   same edges the notes used. The bottle itself stays clear. */
+.scent-beat--closing .scent-beat-copy {
+  left: var(--edge);
+  right: var(--edge);
+  width: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  column-gap: calc(var(--pic) + 2 * var(--edge));
+}
+.scent-beat--closing h2 {
+  font-size: clamp(3rem, 5.6vw, 6.6rem);
+  line-height: 0.92;
+}
+.scent-beat--closing .scent-film-link {
+  pointer-events: auto;
+}
+
+/* The three tiers circle the bottle and are drawn into it. --out runs from 1,
+   out in the room, to 0, inside the glass. */
+.scent-finale {
+  --out: 1;
+  position: absolute;
+  inset: 0;
+}
+.scent-finale-cutout {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  width: min(calc(54% - var(--pic) / 2), 34rem);
+  height: auto;
+  transform: translate(-50%, -50%) rotate(calc((1 - var(--out)) * 110deg))
+    translate(
+      calc(var(--out) * var(--from-x)),
+      calc(var(--out) * var(--from-y))
+    )
+    rotate(calc((1 - var(--out)) * 70deg)) scale(calc(0.05 + 0.95 * var(--out)));
+}
+.scent-finale-cutout[data-tier="top"] {
+  --from-x: -35vw;
+  --from-y: -20svh;
+}
+.scent-finale-cutout[data-tier="heart"] {
+  --from-x: 35vw;
+  --from-y: 0svh;
+}
+.scent-finale-cutout[data-tier="base"] {
+  --from-x: -32vw;
+  --from-y: 26svh;
+}
+.scent-finale-glow {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  width: calc(var(--pic) * 1.7);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--world-tint) 62%, transparent),
+    color-mix(in srgb, var(--world-tint) 18%, transparent) 45%,
+    transparent
+  );
+  mix-blend-mode: screen;
+}
+
+/* ---------- Controls ---------- */
+
+.scent-film-controls {
+  position: absolute;
+  z-index: 5;
+  top: 1rem;
+  right: clamp(1rem, 3vw, 2.5rem);
+  display: flex;
+  gap: 1.5rem;
+}
+.scent-film-controls :is(a, button) {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.88rem;
+  color: #f3f0ea;
+  text-decoration: underline;
+  text-decoration-color: rgba(243, 240, 234, 0.4);
+  text-underline-offset: 0.35em;
+}
+.scent-film-controls :is(a, button):hover {
+  text-decoration-color: currentColor;
+}
+.scent-film-progress {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--world-tint);
+  transform-origin: 0 50%;
+}
+
+/* ---------- Homepage chapters ---------- */
+
+.scent-chapters {
+  position: relative;
+  background: #101211;
+  color: #f3f0ea;
+}
+.house-home .scent-chapters-title {
+  margin: 0;
+  padding: clamp(4rem, 12vh, 8rem) 1.5rem clamp(2.5rem, 7vh, 5rem);
+  text-align: center;
+  color: #f3f0ea;
+}
+.scent-chapter {
+  position: relative;
+  height: 210svh;
+  /* Each chapter slides up over the one before it. */
+  margin-top: -1px;
+}
+.scent-chapter h3 {
+  font-size: clamp(3rem, 6vw, 5.6rem);
+  line-height: 0.95;
+}
+.scent-chapter .scent-chapter-mood {
+  margin: 0.8rem 0 1rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.4rem, 2vw, 1.9rem);
+  line-height: 1.2;
+  color: var(--world-tint);
+}
+.scent-chapter .scent-beat-copy,
+.scent-chapter .scent-cutout {
+  z-index: 3;
+}
+.scent-film-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  margin-top: 1.5rem;
+  padding: 0 1.4rem;
+  background: #f3f0ea;
+  color: #14110f;
+  font-size: 0.95rem;
+  transition: background-color 0.25s ease;
+}
+.scent-film-link:hover {
+  background: var(--world-tint);
+}
+
+/* ---------- Ingredients down the rest of the product page ---------- */
+
+.pdp-detail:has(.note-drift) {
+  position: relative;
+}
+.note-drift {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  width: min(42vw, 38rem);
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.note-drift[data-side="right"] {
+  right: 0;
+}
+.note-drift[data-side="left"] {
+  left: 0;
+}
+.pdp-detail .pdp-wear {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- Shop: the one-product section ---------- */
+
+/* A single card in a four-column grid left most of the band empty. Laid on its
+   side it fills the row: the whole set on the left, the offer on the right. */
+@media (min-width: 768px) {
+  .shop-page #pack-of-4 .product-grid {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: none;
+  }
+  .shop-page #pack-of-4 .product-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  .shop-page #pack-of-4 .product-visual {
+    aspect-ratio: 4 / 3;
+  }
+  .shop-page #pack-of-4 .product-card > :last-child {
+    padding: clamp(1.5rem, 4vw, 4rem);
+  }
+  .shop-page #pack-of-4 h3 {
+    font-size: clamp(2.2rem, 3.6vw, 3.6rem);
+  }
+}
+
+/* ---------- Shopping controls over the film ---------- */
+
+/* The chosen size is filled, not just outlined: on a dark page a brighter
+   hairline was the only sign of which bottle was about to be bought. */
+[data-world] .pdp-size.active {
+  border-color: var(--world-tint);
+  background: var(--world-tint);
+  color: var(--world);
+}
+[data-world] .pdp-size.active small {
+  color: color-mix(in srgb, var(--world) 78%, transparent);
+}
+
+/* The offer tag and the scent switcher rest in the bottom corners, and step up
+   only while the buy bar needs that space. */
+body :is(.offer-launcher, .fragrance-switcher) {
+  bottom: max(1rem, env(safe-area-inset-bottom));
+}
+.fragrance-switcher {
+  transition: translate 0.35s var(--ease-premium);
+}
+.product-page:has(.sticky-buy.is-shown) .fragrance-switcher {
+  translate: 0 -7.4rem;
+}
+
+/* An open bag, menu or search holds the page still. The lock belongs on the
+   root: on body it turns body into its own scroller, and the sticky header
+   jumps away to the top of it. */
+html:has(body[data-overlay]) {
+  overflow: hidden;
+}
+body[data-overlay] {
+  overflow: clip !important;
+}
+
+/* ---------- Scent Finder and closing button ---------- */
+
+/* The question card was white in the middle of a dark panel. It now stands out
+   by its bright choices instead of by its ground. */
+html body .sf-card {
+  border: 1px solid rgba(243, 240, 234, 0.14);
+  background: #1c201e;
+  color: #f3f0ea;
+}
+html .house-home :is(.sf-question, .sf-result-name) {
+  color: #f3f0ea;
+}
+html body :is(.sf-count, .sf-back, .sf-result-desc) {
+  color: #bdb8af;
+}
+html body .sf-back:hover {
+  color: #f3f0ea;
+}
+html body .sf-progress span {
+  background: rgba(243, 240, 234, 0.16);
+}
+html body .sf-progress span[data-on] {
+  background: #f3f0ea;
+}
+html body .sf-option {
+  border-color: rgba(243, 240, 234, 0.24);
+  background: #262b28;
+  color: #f3f0ea;
+}
+html body .sf-option-key {
+  border-color: rgba(243, 240, 234, 0.4);
+}
+html body .sf-option:is(:hover, :focus-visible) {
+  border-color: #f3f0ea;
+  background: #f3f0ea;
+  color: #14110f;
+}
+html body .sf-option:is(:hover, :focus-visible) .sf-option-key {
+  border-color: #14110f;
+  background: #14110f;
+  color: #f3f0ea;
+}
+html body .cine-end-cta {
+  border-color: #f3f0ea;
+  background: #f3f0ea;
+  color: #14110f;
+}
+html body .cine-end-cta:is(:hover, :focus-visible) {
+  background: transparent;
+  color: #f3f0ea;
+}
+
+/* ---------- Menu and bag ---------- */
+
+/* Both were cream drawers sliding over a dark store. `html` leads because the
+   rules they replace in globals.css load after this file. */
+html body .mobile-menu {
+  border-color: rgba(243, 240, 234, 0.16);
+  background: #121412;
+  color: #f3f0ea;
+}
+html body .mobile-menu > button {
+  color: #f3f0ea;
+}
+html body .mobile-menu nav a {
+  border-color: rgba(243, 240, 234, 0.14);
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.75rem;
+  letter-spacing: 0;
+}
+html body .mobile-menu p {
+  color: #bdb8af;
+}
+html body .cart-panel {
+  border-color: rgba(243, 240, 234, 0.16) !important;
+  background: #121412 !important;
+}
+html body .cart-panel .cart-item {
+  border-color: rgba(243, 240, 234, 0.16);
+  background: #1c201e;
+}
+html body .cart-panel .cart-item:hover {
+  background: #222724;
+}
+html body .cart-panel .cart-item > div:first-child {
+  background: #0d0f0e;
+}
+html body .cart-panel .text-fg {
+  color: #f3f0ea;
+}
+html body .cart-panel :is(.text-subtle, .text-muted) {
+  color: #bdb8af;
+}
+html body .cart-panel .text-accent {
+  color: #e6c7ac;
+}
+html body .cart-panel .btn-gold {
+  border-color: #f3f0ea;
+  background: #f3f0ea;
+  color: #14110f;
+}
+html body .cart-panel .btn-gold:hover {
+  border-color: #d9d3c8;
+  background: #d9d3c8;
+  color: #14110f;
+}
+/* Billionaire's dot is black, on a black label. */
+body .fragrance-switcher-dot {
+  box-shadow: 0 0 0 1px rgba(243, 240, 234, 0.4);
+}
+
+/* ---------- Phones and narrow tablets ---------- */
+
+@media (max-width: 900px) {
+  .scent-film {
+    height: 560svh;
+  }
+  .scent-film-stage,
+  .scent-chapter-stage {
+    --pic: 100vw;
+  }
+  .scent-film-picture {
+    box-shadow: none;
+    /* The masters carry a small logo in the corner the links use. */
+    mask-image: linear-gradient(180deg, transparent 11%, #000 21%);
+  }
+  .scent-film-veil {
+    display: block;
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--world) 45%, transparent),
+      transparent 20% 38%,
+      color-mix(in srgb, var(--world) 78%, transparent) 66%,
+      var(--world)
+    );
+  }
+  .scent-film-word {
+    display: none;
+  }
+  .scent-beat .scent-beat-copy,
+  .scent-chapter .scent-beat-copy {
+    top: auto;
+    right: 1.5rem;
+    /* Clear of the buy bar and the two corner buttons above it. */
+    bottom: 10.75rem;
+    left: 1.5rem;
+    width: auto;
+    translate: none;
+  }
+  .scent-beat--opening {
+    align-content: end;
+    padding: 0 1.5rem 10.75rem;
+  }
+  .scent-beat--notes ul {
+    margin: 0.4rem 0 0.7rem;
+    font-size: clamp(1.7rem, 7.4vw, 2.4rem);
+  }
+  .scent-beat--notes ul:has(li:nth-child(6)) {
+    columns: 2;
+    font-size: clamp(1.2rem, 5.2vw, 1.7rem);
+  }
+  .scent-cutout {
+    top: 28%;
+    width: 56vw;
+  }
+  [data-side="left"] .scent-cutout {
+    left: 90%;
+  }
+  [data-side="right"] .scent-cutout {
+    left: 10%;
+  }
+  .scent-beat--closing .scent-beat-copy {
+    display: block;
+  }
+  .scent-beat--closing h2 {
+    margin-bottom: 0.5rem;
+  }
+  .scent-beat--closing .scent-film-link {
+    margin-top: 1rem;
+  }
+  .scent-finale-cutout {
+    top: 42%;
+    width: 58vw;
+  }
+  .scent-finale-cutout[data-tier="top"] {
+    --from-x: -38vw;
+    --from-y: -22svh;
+  }
+  .scent-finale-cutout[data-tier="heart"] {
+    --from-x: 40vw;
+    --from-y: -4svh;
+  }
+  .scent-finale-cutout[data-tier="base"] {
+    --from-x: -34vw;
+    --from-y: 20svh;
+  }
+  .scent-finale-glow {
+    top: 42%;
+    width: 130vw;
+  }
+  .scent-chapter {
+    height: 160svh;
+  }
+  .scent-chapter .scent-beat-copy {
+    bottom: 6rem;
+  }
+  .note-drift {
+    top: 0;
+    width: 62vw;
+    opacity: 0.45;
+  }
+}
+
+/* Where the buy bar spans the whole width it is lower, and under both. */
+@media (max-width: 767px) {
+  body:has(.sticky-buy.is-shown) .offer-launcher,
+  .product-page:has(.sticky-buy.is-shown) .fragrance-switcher {
+    translate: 0 -4.75rem;
+  }
+}
+
+/* ---------- Motion off ---------- */
+
+/* Unpinned: the picture first, then every beat in reading order. */
+.scent-film[data-static] {
+  height: auto;
+}
+[data-static] .scent-film-stage {
+  position: relative;
+  height: auto;
+  padding: 5rem clamp(1.5rem, 5vw, 6rem) 6rem;
+}
+[data-static] :is(.scent-film-word, .scent-film-progress) {
+  display: none;
+}
+.scent-film[data-static] .scent-film-picture {
+  position: relative;
+  left: auto;
+  width: min(100%, 26rem);
+  aspect-ratio: 9 / 16;
+  margin: 0 auto 3rem;
+  translate: none;
+}
+.scent-film[data-static] .scent-film-veil {
+  display: none;
+}
+.scent-film[data-static] .scent-beat {
+  position: relative;
+  padding: 0 0 3rem;
+}
+.scent-film[data-static] .scent-beat--opening p {
+  display: none;
+}
+.scent-film[data-static] .scent-beat--notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  align-items: center;
+  gap: 2rem;
+  max-width: 62rem;
+  margin-inline: auto;
+}
+.scent-film[data-static] :is(.scent-cutout, .scent-beat-copy) {
+  position: relative;
+  inset: auto;
+  width: auto;
+  margin: 0 auto;
+  translate: none;
+}
+.scent-film[data-static] :is(.scent-finale, .scent-finale-glow) {
+  display: none;
+}
+.scent-chapter[data-static] {
+  height: 100svh;
+}
+
+/* The same unpinning before the script has read the setting. */
+@media (prefers-reduced-motion: reduce) {
+  .scent-film:not([data-static]) {
+    height: 100svh;
+  }
+  .scent-chapter {
+    height: 100svh;
+  }
+}
+
+/* A tablet crops the logo out of frame by itself, so the fade can stay clear of
+   the faces. */
+@media (min-width: 641px) and (max-width: 900px) {
+  .scent-film-picture {
+    mask-image: linear-gradient(180deg, transparent 1%, #000 11%);
+  }
+}
