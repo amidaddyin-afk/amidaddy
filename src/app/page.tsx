@@ -5,9 +5,9 @@ import Photo from "@/components/Photo";
 import ProductCard from "@/components/ProductCard";
 import HeroVideoSlideshow from "@/components/HeroVideoSlideshow";
 import Certifications from "@/components/Certifications";
+import ScentChapters from "@/components/scroll-film/ScentChapters";
 import ScentFinder from "@/components/ScentFinder";
 import SizeShowcase from "@/components/SizeShowcase";
-import Reveal from "@/components/Reveal";
 import TrackedLink from "@/components/TrackedLink";
 import ViewItemList from "@/components/ViewItemList";
 import { getCatalogProductBySlug, listCatalogProducts } from "@/lib/catalog";
@@ -35,34 +35,13 @@ export const metadata: Metadata = {
  */
 export const revalidate = 300;
 
-/**
- * Per-fragrance mood line and story image for the homepage editorial rail.
- * Each uses a frame from that fragrance's own campaign shoot, so the rail and
- * the product page show the same photography.
- */
-const STORY: Record<string, { mood: string; desktop: string; mobile: string }> =
-  {
-    billionaire: {
-      mood: "Quiet confidence.",
-      desktop: "/site/home/story-billionaire.webp",
-      mobile: "/site/home/story-billionaire-mobile.webp",
-    },
-    coldwar: {
-      mood: "Keep your cool.",
-      desktop: "/site/home/story-coldwar.webp",
-      mobile: "/site/home/story-coldwar-mobile.webp",
-    },
-    "old-love": {
-      mood: "Stay a little closer.",
-      desktop: "/site/home/story-old-love.webp",
-      mobile: "/site/home/story-old-love-mobile.webp",
-    },
-    heavenly: {
-      mood: "Leave a softer impression.",
-      desktop: "/site/home/story-heavenly.webp",
-      mobile: "/site/home/story-heavenly-mobile.webp",
-    },
-  };
+/** Mood line per fragrance. Also decides which ones have a homepage film. */
+const MOOD: Record<string, string> = {
+  billionaire: "Quiet confidence.",
+  coldwar: "Keep your cool.",
+  "old-love": "Stay a little closer.",
+  heavenly: "Leave a softer impression.",
+};
 
 export default async function Home() {
   const { products } = await listCatalogProducts({
@@ -309,6 +288,7 @@ export default async function Home() {
               product={product}
               index={index}
               initialSize="100ml"
+              allSizes
             />
           ))}
         </div>
@@ -316,6 +296,24 @@ export default async function Home() {
           <p>Our collection is being refreshed. Please check back shortly.</p>
         )}
       </section>
+
+      {/* The four films, each played by scrolling, after the grid so a visitor
+            who already knows what they want has bought before this starts. */}
+      <ScentChapters
+        chapters={signatures.flatMap((product) =>
+          MOOD[product.slug]
+            ? [
+                {
+                  slug: product.slug,
+                  name: product.name,
+                  mood: MOOD[product.slug],
+                  notes: product.notes,
+                  occasion: product.occasion,
+                },
+              ]
+            : [],
+        )}
+      />
 
       {/* 2. Discovery offer — the four-bottle set, after the singles so a
             visitor meets the fragrances before the way to try all of them. */}
@@ -353,67 +351,6 @@ export default async function Home() {
       <section className="house-certifications" aria-label="Certifications">
         <p>Made to standard. Verified, not claimed.</p>
         <Certifications variant="strip" />
-      </section>
-
-      {/* Four signature stories: mood, notes and a route back to the SKU. */}
-      <section className="house-stories" aria-labelledby="house-stories-title">
-        <h2 id="house-stories-title" className="house-stories-title">
-          A closer look at each one.
-        </h2>
-        <div className="house-stories-rail">
-          {signatures.map((product, index) => {
-            const story = STORY[product.slug];
-            if (!story) return null;
-            return (
-              <Reveal
-                key={product.id}
-                as="article"
-                index={index}
-                className="house-story house-band"
-              >
-                <div className="house-band-backdrop" aria-hidden="true">
-                  <Photo
-                    src={story.desktop}
-                    alt=""
-                    fill
-                    sizes="(max-width: 900px) 100vw, 60vw"
-                    className="object-cover"
-                  />
-                </div>
-                <div className="house-story-media house-band-media">
-                  <Photo
-                    src={story.desktop}
-                    alt={`${product.name} ${product.concentration}`}
-                    fill
-                    sizes="(max-width: 900px) 100vw, 60vw"
-                    className="house-story-photo house-story-photo--desktop object-cover"
-                  />
-                  <Photo
-                    src={story.mobile}
-                    alt={`${product.name} ${product.concentration}`}
-                    fill
-                    sizes="(max-width: 900px) 100vw, 60vw"
-                    className="house-story-photo house-story-photo--mobile object-cover"
-                  />
-                </div>
-                <div className="house-story-copy house-band-copy">
-                  <p className="house-story-mood">{story.mood}</p>
-                  <h3>{product.name}</h3>
-                  <p className="house-story-notes">{product.notes}</p>
-                  <p className="house-story-line">
-                    Best for {product.occasion.toLowerCase()}.
-                  </p>
-                  <Link
-                    href={`/products/${product.slug}?size=100ml`}
-                    className="text-link"
-                  >
-                    Explore {product.name} <ArrowUpRight size={16} />
-                  </Link>
-                </div>
-              </Reveal>
-            );
-          })}
-        </div>
       </section>
 
       {/* 6. Brand/process evidence. */}

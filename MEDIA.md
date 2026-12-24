@@ -24,18 +24,21 @@ Product galleries can also be changed **without touching files**. In Admin, open
 
 ## Fragrances: `public/fragrances/<fragrance>/`
 
-| File                                             | What it is                                            | Where it shows                                                                                                                 |
-| ------------------------------------------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `100ml/bottle.webp`                              | The 100 ml bottle                                     | 100 ml product gallery (first photo), product cards at 100 ml, homepage size showcase, 4 × 100 ml collection gallery           |
-| `100ml/bottle-wide.webp`                         | Wide 100 ml shot (Billionaire, Heavenly)              | 100 ml product gallery. Billionaire's is also the Shop page "100ml fragrances" band                                            |
-| `20ml/studio.webp`                               | The 20 ml studio shot                                 | 20 ml product gallery (first photo), product cards at 20 ml, homepage size showcase, Scent Finder                              |
-| `20ml/bottle.webp`                               | The 20 ml bottle                                      | 20 ml product gallery, discovery set gallery                                                                                   |
-| `20ml/bottle-tall.webp`, `20ml/bottle-wide.webp` | Extra 20 ml shots (Heavenly, Billionaire)             | 20 ml product gallery. Heavenly's wide one is also the homepage "Pocket signature" card                                        |
-| `20ml/catalog.webp`                              | Older 20 ml catalogue shot                            | Only if the database still points at it                                                                                        |
-| `campaign/<number>.webp`                         | Model shoot, named by the photographer's frame number | Product page gallery (all sizes). Admin Photos lists the ones in use                                                           |
-| `notes/top.webp`, `heart.webp`, `base.webp`      | Note ingredients                                      | Product page "The notes." section                                                                                              |
-| `film.mp4` + `film.webm`                         | The fragrance film                                    | Product page hero and homepage hero slideshow. Re-encode with `node scripts/encode-product-video.mjs`, which writes both files |
-| `heavenly/both-sizes-wide.webp`                  | Heavenly in 100 ml and 20 ml side by side             | Heavenly gallery, Shop page "20ml fragrances" band                                                                             |
+| File                                                        | What it is                                            | Where it shows                                                                                                                         |
+| ----------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `100ml/bottle.webp`                                         | The 100 ml bottle                                     | 100 ml product gallery (first photo), product cards at 100 ml, homepage size showcase, 4 × 100 ml collection gallery                   |
+| `100ml/bottle-wide.webp`                                    | Wide 100 ml shot (Billionaire, Heavenly)              | 100 ml product gallery. Billionaire's is also the Shop page "100ml fragrances" band                                                    |
+| `20ml/studio.webp`                                          | The 20 ml studio shot                                 | 20 ml product gallery (first photo), product cards at 20 ml, homepage size showcase, Scent Finder                                      |
+| `20ml/bottle.webp`                                          | The 20 ml bottle                                      | 20 ml product gallery, discovery set gallery                                                                                           |
+| `20ml/bottle-tall.webp`, `20ml/bottle-wide.webp`            | Extra 20 ml shots (Heavenly, Billionaire)             | 20 ml product gallery. Heavenly's wide one is also the homepage "Pocket signature" card                                                |
+| `20ml/catalog.webp`                                         | Older 20 ml catalogue shot                            | Only if the database still points at it                                                                                                |
+| `campaign/<number>.webp`                                    | Model shoot, named by the photographer's frame number | Product page gallery (all sizes). Admin Photos lists the ones in use                                                                   |
+| `notes/top.webp`, `heart.webp`, `base.webp`                 | Note ingredients                                      | Combo pages, and the source for the cut-outs below                                                                                     |
+| `notes/*-cutout.webp`                                       | The same ingredients on a transparent ground          | Floating beside the scroll film on the fragrance page. Rebuild with `node scripts/build-note-cutouts.mjs` after replacing a note photo |
+| `scroll/story-desktop / -mobile` (`.mp4` + `.jpg` poster)   | The film a visitor plays by scrolling                 | Fragrance page, under the hero. Re-encode with `node scripts/encode-scroll-films.mjs <masters folder>`                                 |
+| `scroll/chapter-desktop / -mobile` (`.mp4` + `.jpg` poster) | A shorter cut of the same film                        | Homepage fragrance chapters                                                                                                            |
+| `film.mp4` + `film.webm`                                    | The fragrance film                                    | Product page hero and homepage hero slideshow. Re-encode with `node scripts/encode-product-video.mjs`, which writes both files         |
+| `heavenly/both-sizes-wide.webp`                             | Heavenly in 100 ml and 20 ml side by side             | Heavenly gallery, Shop page "20ml fragrances" band                                                                                     |
 
 The homepage and individual fragrance pages use the same hero clips. After replacing the MP4 and WebM encodes, bump `FILM_VERSION` in `src/lib/fragrance-film.ts` so visitors fetch the updated files.
 
@@ -56,7 +59,7 @@ The homepage has its **own copies** of its editorial photos, so replacing one ch
 | Folder / file                                                            | Where it shows                                                                            |
 | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
 | `home/hero-poster.webp`                                                  | Homepage hero, behind the film (and instead of it on slow connections)                    |
-| `home/story-<fragrance>.webp` + `-mobile.webp`                           | Homepage "A closer look at each one" bands (desktop / phone)                              |
+| `home/story-<fragrance>.webp` + `-mobile.webp`                           | Not shown any more: the scroll films replaced these homepage bands                        |
 | `home/composition.webp` + `-mobile.webp`                                 | Homepage "Every detail, considered."                                                      |
 | `home/closing.webp` + `-mobile.webp`                                     | Homepage final "Your next signature starts here."                                         |
 | `shop/hero-glass-1360.webp` and `shop/hero-glass-720.webp`               | Shop hero, with two widths of the same four-bottle photograph                             |

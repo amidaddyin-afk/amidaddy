@@ -16,7 +16,8 @@ import type { MotionValue } from "framer-motion";
  *  - duration is NaN until metadata arrives, so an early write throws it away
  *    silently. Nothing seeks before `loadedmetadata`.
  *  - A tiny amount of smoothing makes the motion feel fluid, but too much
- *    disconnects picture from scroll. The lerp below settles within ~3 frames.
+ *    disconnects picture from scroll. The easing below is timed, not counted in
+ *    frames, so a phone running at 20fps keeps up as well as a fast laptop.
  *
  * The video is never played. Scroll position is the only clock: mixing
  * `play()` with seeking fights the scrubber and behaves differently per
@@ -72,9 +73,13 @@ export function useScrubbedVideo(
       }
     }
 
+    let previous = performance.now();
+
     /** Smooths toward the scroll target, then requests a seek. */
-    function tick() {
+    function tick(now: number) {
       raf.current = requestAnimationFrame(tick);
+      const elapsed = Math.max(0, now - previous);
+      previous = now;
       if (!video || !ready.current) return;
       const target = clamp(progress.get(), 0, 1) * video.duration;
       // Modest lerp: fluid, but still visibly tied to the scrollbar. Snap when
@@ -83,7 +88,8 @@ export function useScrubbedVideo(
       const next =
         Math.abs(target - current.current) < 0.004
           ? target
-          : current.current + (target - current.current) * 0.22;
+          : current.current +
+            (target - current.current) * (1 - Math.exp(-elapsed / 65));
       current.current = next;
       pending.current = clamp(next, 0, Math.max(0, video.duration - 0.05));
       flush();

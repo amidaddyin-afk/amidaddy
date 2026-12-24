@@ -8,6 +8,8 @@ import { useCart } from "@/context/CartContext";
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
+  /** Slid out of sight while reading down; back on the first scroll up. */
+  const [tucked, setTucked] = useState(false);
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const reduceMotion = useReducedMotion();
@@ -17,11 +19,19 @@ export default function Navbar() {
     // event re-renders the whole navbar each frame - React bails on the
     // identical value, but only after invoking the component, which is work
     // the compositor does not get back.
-    const handler = () =>
+    let last = window.scrollY;
+    const handler = () => {
+      const y = window.scrollY;
       setScrolled((current) => {
-        const next = window.scrollY > 36;
+        const next = y > 36;
         return next === current ? current : next;
       });
+      // Ignore the few pixels of jitter a thumb makes while resting.
+      if (Math.abs(y - last) < 8 && y > 120) return;
+      const down = y > last && y > 120;
+      last = y;
+      setTucked((current) => (current === down ? current : down));
+    };
     handler();
     window.addEventListener("scroll", handler, { passive: true });
     return () => window.removeEventListener("scroll", handler);
@@ -48,7 +58,9 @@ export default function Navbar() {
   }, [open, searchOpen]);
   return (
     <>
-      <header className={`site-header ${scrolled ? "scrolled" : ""}`}>
+      <header
+        className={`site-header ${scrolled ? "scrolled" : ""} ${tucked ? "is-tucked" : ""}`}
+      >
         <div className="nav-inner">
           <button
             className="mobile-only"
@@ -100,6 +112,7 @@ export default function Navbar() {
       <AnimatePresence>
         {open && (
           <motion.div
+            key="menu-scrim"
             className="mobile-menu-scrim"
             aria-hidden="true"
             onClick={() => setOpen(false)}
@@ -111,6 +124,7 @@ export default function Navbar() {
         )}
         {open && (
           <motion.div
+            key="menu"
             className="mobile-menu"
             role="dialog"
             aria-modal="true"
@@ -145,6 +159,7 @@ export default function Navbar() {
         )}
         {searchOpen && (
           <motion.div
+            key="search"
             className="search-overlay"
             role="dialog"
             aria-modal="true"

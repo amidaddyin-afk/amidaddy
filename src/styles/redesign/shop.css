@@ -3,13 +3,14 @@
    prefers-reduced-motion, no data-reveal. Monochrome/zero-radius system,
    Cormorant display. Do NOT add the deferred "Future Heirloom" palette. */
 
-/* Frosted catalogue surfaces share the photo's cool glass and warm paper tones. */
+/* Smoked glass: the catalogue sits in the same dark room as the hero
+   photograph. The palette comes from the dark page rules in scroll-film.css. */
 body .shop-page.cinematic {
-  --shop-ink: #23332e;
-  --shop-edge: rgb(40 60 51 / 0.19);
-  --shop-frost: rgb(248 252 249 / 0.86);
-  --shop-sheen: inset 0 1px 0 rgb(255 255 255 / 0.9);
-  background: linear-gradient(160deg, #dce7e1, #f4f6f0 37rem, #e7eee9);
+  --shop-ink: #f3f0ea;
+  --shop-edge: rgb(243 240 234 / 0.16);
+  --shop-frost: rgb(26 30 28 / 0.88);
+  --shop-sheen: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  background: linear-gradient(160deg, #101614, #121412 37rem, #0f1312);
   color: var(--shop-ink);
 }
 
@@ -29,7 +30,7 @@ body .shop-page.cinematic {
 
 .shop-page.cinematic .shop-filters :is(input, select) {
   min-height: 44px;
-  background: rgb(255 255 255 / 0.65);
+  background: rgb(255 255 255 / 0.05);
 }
 
 @media (min-width: 900px) {
@@ -55,7 +56,7 @@ body .shop-page.cinematic {
 .shop-page.cinematic .shop-size-section {
   padding-block: clamp(2rem, 4vw, 3.75rem);
   border: 1px solid var(--shop-edge);
-  background: #e6ede7;
+  background: #151917;
   box-shadow:
     var(--shop-sheen),
     0 16px 44px rgb(41 62 52 / 0.07);
@@ -70,15 +71,15 @@ body .shop-page.cinematic {
   background:
     repeating-linear-gradient(
       90deg,
-      rgb(255 255 255 / 0.13) 0 1px,
+      rgb(255 255 255 / 0.035) 0 1px,
       transparent 1px 19px,
-      rgb(40 64 52 / 0.025) 19px 20px
+      rgb(0 0 0 / 0.16) 19px 20px
     ),
     linear-gradient(
       var(--shop-frost-direction),
-      rgb(242 247 241 / 0.97),
-      rgb(234 242 236 / 0.87) 68%,
-      rgb(225 236 228 / 0.75)
+      rgb(18 21 19 / 0.97),
+      rgb(18 21 19 / 0.86) 68%,
+      rgb(18 21 19 / 0.7)
     );
 }
 
@@ -93,16 +94,16 @@ body .shop-page.cinematic {
 }
 
 .shop-page.cinematic .product-card:is(:hover, :focus-within) {
-  border-color: rgb(40 60 51 / 0.45);
+  border-color: rgb(243 240 234 / 0.45);
 }
 
 @media (prefers-reduced-transparency: reduce) {
   body .shop-page.cinematic {
-    --shop-frost: #f5faf6;
+    --shop-frost: #1a1e1c;
   }
 
   .shop-page.cinematic .shop-size-section .shop-section-veil {
-    background: #eef4ed;
+    background: #151917;
   }
 
   .shop-page.cinematic .shop-filters {
@@ -137,7 +138,7 @@ body .shop-page.cinematic {
   display: grid;
   gap: 0.2rem;
   padding: 0.75rem 0.9rem;
-  border: 1px solid rgb(23 27 25 / 0.14);
+  border: 1px solid rgb(243 240 234 / 0.14);
   transition:
     border-color 0.3s ease,
     background 0.3s ease;
@@ -145,8 +146,8 @@ body .shop-page.cinematic {
 /* The reached tier is the only filled cell, so the current saving is legible
    at a glance without a progress bar. */
 .combo-tiers li[data-reached="true"] {
-  border-color: rgb(23 27 25 / 0.5);
-  background: rgb(23 27 25 / 0.05);
+  border-color: rgb(243 240 234 / 0.5);
+  background: rgb(243 240 234 / 0.05);
 }
 .combo-tiers strong {
   font-size: 0.85rem;
@@ -180,13 +181,13 @@ body .shop-page.cinematic {
   display: grid;
   gap: 0.4rem;
   padding: 0.85rem;
-  border: 1px solid rgb(23 27 25 / 0.14);
+  border: 1px solid rgb(243 240 234 / 0.14);
   background: var(--color-paper);
   cursor: grab;
   transition: border-color 0.25s ease;
 }
 .combo-bottle:hover {
-  border-color: rgb(23 27 25 / 0.34);
+  border-color: rgb(243 240 234 / 0.34);
 }
 .combo-bottle:active {
   cursor: grabbing;
@@ -198,7 +199,7 @@ body .shop-page.cinematic {
   /* Photos are shot at mixed ratios (wide Cold War, tall Billionaire); cover
      crops each to the same full-bleed square instead of letterboxing. */
   overflow: hidden;
-  background: rgb(23 27 25 / 0.03);
+  background: rgb(243 240 234 / 0.03);
 }
 .combo-bottle-name {
   font-size: 0.9rem;
@@ -215,7 +216,7 @@ body .shop-page.cinematic {
   /* 44px: the minimum comfortable touch target. */
   min-height: 44px;
   margin-top: 0.25rem;
-  border: 1px solid rgb(23 27 25 / 0.2);
+  border: 1px solid rgb(243 240 234 / 0.2);
   color: var(--fg);
   font-size: 0.72rem;
   letter-spacing: 0.1em;
@@ -232,7 +233,7 @@ body .shop-page.cinematic {
   display: grid;
   gap: 0.9rem;
   padding: 1.1rem;
-  border: 1px dashed rgb(23 27 25 / 0.28);
+  border: 1px dashed rgb(243 240 234 / 0.28);
   background: var(--color-paper);
   transition:
     border-color 0.25s ease,
@@ -248,7 +249,7 @@ body .shop-page.cinematic {
   align-items: center;
   gap: 0.5rem;
   padding-bottom: 0.8rem;
-  border-bottom: 1px solid rgb(23 27 25 / 0.12);
+  border-bottom: 1px solid rgb(243 240 234 / 0.12);
   font-size: 0.72rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -281,7 +282,7 @@ body .shop-page.cinematic {
   /* Photos are shot at mixed ratios (wide Cold War, tall Billionaire); cover
      crops each to the same full-bleed square instead of letterboxing. */
   overflow: hidden;
-  background: rgb(23 27 25 / 0.03);
+  background: rgb(243 240 234 / 0.03);
 }
 .combo-basket-name {
   overflow: hidden;
@@ -292,7 +293,7 @@ body .shop-page.cinematic {
 .combo-basket-qty {
   display: inline-flex;
   align-items: center;
-  border: 1px solid rgb(23 27 25 / 0.18);
+  border: 1px solid rgb(243 240 234 / 0.18);
 }
 .combo-basket-qty button {
   display: inline-flex;
@@ -324,7 +325,7 @@ body .shop-page.cinematic {
   display: grid;
   gap: 0.6rem;
   padding-top: 0.9rem;
-  border-top: 1px solid rgb(23 27 25 / 0.12);
+  border-top: 1px solid rgb(243 240 234 / 0.12);
 }
 .combo-total-live {
   color: var(--accent);
@@ -350,7 +351,7 @@ body .shop-page.cinematic {
 }
 .combo-total-net {
   padding-top: 0.5rem;
-  border-top: 1px solid rgb(23 27 25 / 0.12);
+  border-top: 1px solid rgb(243 240 234 / 0.12);
   font-size: 1rem !important;
 }
 .combo-cta {
