@@ -3484,12 +3484,19 @@ body .account-shell .order-terminal {
   color: var(--accent);
 }
 
+/* Checkout feedback uses fixed status colours, not --danger/--accent-quiet.
+   The house palette turns --danger into grey ink, and in dark mode into a
+   pale #d9e1d6 that sat on the still-pale --accent-quiet box at 1.09:1, so a
+   refused checkout showed an unreadable error. Dark mode gets its own pair
+   because the coupon text sits on the dark panel. Measured contrast (light /
+   dark): banner 6.05 / 11.33, coupon error 5.96 / 7.75, coupon success
+   5.47 / 9.30. */
 body .checkout-shell .coupon-feedback {
   color: #2f6f46;
 }
 body .checkout-shell .coupon-feedback .coupon-error,
 body .checkout-shell .error-banner {
-  color: var(--danger);
+  color: #b42318;
 }
 /* --danger resolves to ink on the commerce surface, which made a failed
    signup indistinguishable from body copy. */
@@ -3497,8 +3504,21 @@ body .auth-shell [role="alert"] {
   color: #b42318;
 }
 body .checkout-shell .error-banner {
-  border-color: var(--danger);
-  background: var(--accent-quiet);
+  border-color: #f04438;
+  background: #fef3f2;
+}
+@media (prefers-color-scheme: dark) {
+  body .checkout-shell .coupon-feedback {
+    color: #75e0a7;
+  }
+  body .checkout-shell .coupon-feedback .coupon-error {
+    color: #fda29b;
+  }
+  body .checkout-shell .error-banner {
+    border-color: #f97066;
+    background: #3d1410;
+    color: #fecdca;
+  }
 }
 body .checkout-shell .coupon-apply-button:hover:not(:disabled) {
   background: var(--bg-band);
