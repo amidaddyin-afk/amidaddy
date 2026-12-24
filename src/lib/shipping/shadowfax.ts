@@ -64,6 +64,36 @@ const STAGES: Record<string, ShipmentStage> = {
 export const shadowfaxStage = (code: string): ShipmentStage | null =>
   STAGES[code.trim().toLowerCase()] ?? null;
 
+const LIVE_SITE_HOSTS = ["amidaddy.in", "www.amidaddy.in"];
+
+/**
+ * Why this site may not book with this Shadowfax system, or null if it may.
+ *
+ * Any Shadowfax address other than a staging one is the real system: a
+ * booking sends a real rider and is billed. Only the live store may do that.
+ * The sandbox, previews and local dev are refused before anything is sent,
+ * even when SHADOWFAX_BASE_URL is left blank (which falls back to the real
+ * system) or a real token was pasted by mistake.
+ */
+export function realCourierBlocked(
+  baseUrl: string,
+  appUrl: string | undefined,
+): string | null {
+  let courierHost: string;
+  try {
+    courierHost = new URL(baseUrl).hostname;
+  } catch {
+    return "SHADOWFAX_BASE_URL is not a valid web address.";
+  }
+  if (courierHost.split(".").includes("staging")) return null;
+  let siteHost = "";
+  try {
+    siteHost = new URL(appUrl ?? "").hostname;
+  } catch {}
+  if (LIVE_SITE_HOSTS.includes(siteHost)) return null;
+  return `Refused: only amidaddy.in may book real Shadowfax couriers (${courierHost}), and this site is ${siteHost || "unknown"}. For testing, set SHADOWFAX_BASE_URL to https://dale.staging.shadowfax.in.`;
+}
+
 const env = () => ({
   token: process.env.SHADOWFAX_API_TOKEN,
   baseUrl: (process.env.SHADOWFAX_BASE_URL || "https://dale.shadowfax.in")
@@ -199,6 +229,11 @@ export const shadowfax: ShippingProvider = {
     ].filter((name) => !process.env[name]?.trim());
   },
   async book(order, clientOrderId) {
+    const blocked = realCourierBlocked(
+      env().baseUrl,
+      process.env.NEXT_PUBLIC_APP_URL,
+    );
+    if (blocked) throw new Error(blocked);
     const parsed = bookingResponse.safeParse(
       await call("/api/v3/clients/orders/", {
         method: "POST",

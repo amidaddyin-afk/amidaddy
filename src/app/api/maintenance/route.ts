@@ -3,12 +3,17 @@ import { expirePendingOrders } from "@/lib/orders";
 import { pruneRequestLimits } from "@/lib/request-rate-limit";
 import { pruneAnalyticsEvents } from "@/lib/analytics-server";
 import { runLeadNurtureCampaigns } from "@/lib/campaigns";
-import { syncOpenShipments } from "@/lib/shipping";
+import { bookPendingShipments, syncOpenShipments } from "@/lib/shipping";
 
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`)
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // Before the sync below, so a parcel booked now gets tracked in the same run.
+  const pendingBookings = await bookPendingShipments().catch((error) => {
+    console.error("[maintenance] pending shipment booking failed:", error);
+    return { booked: 0, failed: 0 };
+  });
   const [expired, prunedRateLimits, prunedAnalytics, leadNurture, shipments] =
     await Promise.all([
       expirePendingOrders(),
@@ -32,5 +37,6 @@ export async function GET(request: NextRequest) {
     prunedAnalytics,
     leadNurture,
     shipments,
+    pendingBookings,
   });
 }

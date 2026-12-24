@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
+import { normalizeIndianMobile } from "@/lib/commerce";
 import { takeRequestLimit } from "@/lib/request-rate-limit";
 import {
   cancelOrder,
@@ -12,10 +13,21 @@ const checkoutSchema = z.object({
   customer: z.object({
     name: z.string().trim().min(2).max(120),
     email: z.string().trim().email().max(254),
+    // Stored as the bare 10 digits the courier booking needs.
     phone: z
       .string()
       .trim()
-      .regex(/^[+0-9 ()-]{8,20}$/),
+      .max(20)
+      .transform((value, ctx) => {
+        const mobile = normalizeIndianMobile(value);
+        if (!mobile)
+          ctx.addIssue({
+            code: "custom",
+            message:
+              "Enter a 10-digit Indian mobile number so the courier can reach you.",
+          });
+        return mobile ?? value;
+      }),
     address: z.string().trim().min(8).max(300),
     city: z.string().trim().min(2).max(80),
     state: z.string().trim().min(2).max(80),
