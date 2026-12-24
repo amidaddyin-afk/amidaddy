@@ -12,4 +12,11 @@ import type { VercelConfig } from "@vercel/config/v1";
 // real time.
 export const config: VercelConfig = {
   crons: [{ path: "/api/maintenance", schedule: "0 3 * * *" }],
+  // Run functions next to the database. Both Supabase projects (live and
+  // sandbox) are in AWS ap-northeast-1, Tokyo (found 24 Dec 2026 by matching
+  // db.<ref>.supabase.co against AWS's published IP ranges). The default,
+  // iad1 (Washington DC), put a US round trip on every query: about a dozen
+  // of them before the Razorpay sheet opens. If the database ever moves
+  // (say, to ap-south-1 Mumbai), move this with it (bom1).
+  regions: ["hnd1"],
 };

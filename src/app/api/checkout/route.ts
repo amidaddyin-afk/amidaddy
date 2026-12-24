@@ -51,7 +51,14 @@ const checkoutSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
-    if (!(await takeRequestLimit("checkout", 10, 10 * 60)))
+    // Independent round trips, run side by side: the rate-limit write and the
+    // session lookup each cost a trip to the database region. The session is
+    // only used once the limit allows the request.
+    const [allowed, current] = await Promise.all([
+      takeRequestLimit("checkout", 10, 10 * 60),
+      getCurrentUser().catch(() => null),
+    ]);
+    if (!allowed)
       return NextResponse.json(
         { error: "Too many checkout attempts. Please try again shortly." },
         { status: 429 },
@@ -66,7 +73,6 @@ export async function POST(request: NextRequest) {
         },
         { status: 400 },
       );
-    const current = await getCurrentUser();
     const verified = Boolean(
       current?.user.email_confirmed_at && current.user.email,
     );

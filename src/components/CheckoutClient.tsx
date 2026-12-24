@@ -7,6 +7,7 @@ import { ArrowLeft, LockKeyhole, ShoppingBag, Sparkles } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { formatInr } from "@/lib/money";
 import { analytics, toItem } from "@/lib/analytics";
+import { loadRazorpayCheckout } from "@/lib/razorpay-loader";
 
 type CheckoutQuote = {
   subtotalPaise: number;
@@ -40,6 +41,12 @@ export default function CheckoutClient() {
     () => items.map((item) => toItem(item.product, item.size, item.qty)),
     [items],
   );
+
+  // Fetch Razorpay's script while the shopper fills in the form, so pressing
+  // Pay only waits for the order to be created, not for the script as well.
+  useEffect(() => {
+    if (items.length) loadRazorpayCheckout().catch(() => {});
+  }, [items.length]);
 
   // begin_checkout once, when the page first has a cart.
   const beganCheckout = useRef(false);
@@ -149,63 +156,49 @@ export default function CheckoutClient() {
       const data = await response.json();
       if (!response.ok || !data.razorpayOrderId)
         throw new Error(data.error ?? "Unable to begin checkout.");
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.onload = () => {
-        const Razorpay = (
-          window as typeof window & {
-            Razorpay?: new (options: Record<string, unknown>) => {
-              open: () => void;
-            };
-          }
-        ).Razorpay;
-        if (!Razorpay) {
-          setError("Unable to load secure payment.");
-          setSubmitting(false);
-          return;
-        }
-        new Razorpay({
-          key: data.keyId,
-          amount: data.amount,
-          currency: data.currency,
-          name: "Amidaddy",
-          description: "Signature fragrance order",
-          order_id: data.razorpayOrderId,
-          prefill: {
-            name: data.customer.name,
-            email: data.customer.email,
-            contact: data.customer.phone,
-          },
-          handler: async (payment: {
-            razorpay_payment_id: string;
-            razorpay_order_id: string;
-            razorpay_signature: string;
-          }) => {
-            try {
-              await fetch("/api/checkout/verify", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  razorpayOrderId: payment.razorpay_order_id,
-                  razorpayPaymentId: payment.razorpay_payment_id,
-                  razorpaySignature: payment.razorpay_signature,
-                }),
-              });
-            } finally {
-              router.push(
-                `/checkout/success?order=${encodeURIComponent(data.applicationOrderId)}`,
-              );
-            }
-          },
-          modal: { ondismiss: () => setSubmitting(false) },
-          theme: { color: "#c9a96e" },
-        }).open();
-      };
-      script.onerror = () => {
+      // Normally already loaded by the effect above; a retry if it failed.
+      const Razorpay = await loadRazorpayCheckout().catch(() => null);
+      if (!Razorpay) {
         setError("Unable to load secure payment.");
         setSubmitting(false);
-      };
-      document.body.appendChild(script);
+        return;
+      }
+      new Razorpay({
+        key: data.keyId,
+        amount: data.amount,
+        currency: data.currency,
+        name: "Amidaddy",
+        description: "Signature fragrance order",
+        order_id: data.razorpayOrderId,
+        prefill: {
+          name: data.customer.name,
+          email: data.customer.email,
+          contact: data.customer.phone,
+        },
+        handler: async (payment: {
+          razorpay_payment_id: string;
+          razorpay_order_id: string;
+          razorpay_signature: string;
+        }) => {
+          try {
+            await fetch("/api/checkout/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                razorpayOrderId: payment.razorpay_order_id,
+                razorpayPaymentId: payment.razorpay_payment_id,
+                razorpaySignature: payment.razorpay_signature,
+              }),
+            });
+          } finally {
+            router.push(
+              `/checkout/success?order=${encodeURIComponent(data.applicationOrderId)}`,
+            );
+          }
+        },
+        modal: { ondismiss: () => setSubmitting(false) },
+        theme: { color: "#c9a96e" },
+      }).open();
     } catch (caught) {
       setError(
         caught instanceof Error ? caught.message : "Unable to begin checkout.",
