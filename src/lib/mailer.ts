@@ -55,6 +55,7 @@ export async function sendMail(options: {
         subject: options.subject,
         html: options.html,
       }),
+      signal: AbortSignal.timeout(10_000),
     });
     const body = (await response.json()) as { id?: string; message?: string };
     if (!response.ok)

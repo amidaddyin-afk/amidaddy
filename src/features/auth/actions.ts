@@ -38,8 +38,10 @@ async function verifyCaptcha(token?: string) {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ secret, response: token }),
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     },
-  );
+  ).catch(() => null);
+  if (!response) return false;
   return (
     response.ok &&
     Boolean(((await response.json()) as { success?: boolean }).success)

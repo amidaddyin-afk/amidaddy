@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getOrderByPaymentSession, markOrderPaid } from "@/lib/orders";
 import { takeRequestLimit } from "@/lib/request-rate-limit";
-import { isMatchingCapturedPayment } from "@/lib/razorpay";
+import { isMatchingCapturedPayment, RAZORPAY_TIMEOUT_MS } from "@/lib/razorpay";
 
 const verificationSchema = z.object({
   razorpayOrderId: z.string().regex(/^order_[A-Za-z0-9]+$/),
@@ -67,6 +67,7 @@ export async function POST(request: NextRequest) {
           Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`,
         },
         cache: "no-store",
+        signal: AbortSignal.timeout(RAZORPAY_TIMEOUT_MS),
       },
     );
     const payment = (await paymentResponse.json()) as {
@@ -108,7 +109,9 @@ export async function POST(request: NextRequest) {
       input.razorpayPaymentId,
     );
     return NextResponse.json({ confirmed: true });
-  } catch {
+  } catch (error) {
+    // The webhook still confirms the payment; this only delays the message.
+    console.error("[checkout-verify] failed:", error);
     return NextResponse.json(
       { error: "Payment confirmation is delayed." },
       { status: 502 },

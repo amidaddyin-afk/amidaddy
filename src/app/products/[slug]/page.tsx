@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 import { ViewTransition } from "react";
 import type { Metadata } from "next";
+import { after } from "next/server";
 import ProductDetail from "@/components/ProductDetail";
 import ProductReviews from "@/components/ProductReviews";
 import { getProductReviews } from "@/lib/reviews";
 import { getCatalogProductBySlug, listCatalogProducts } from "@/lib/catalog";
+import { releaseExpiredStock } from "@/lib/orders";
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_APP_URL ??
@@ -92,6 +94,8 @@ export default async function ProductPage({
   const { slug } = await params;
   const product = await getCatalogProductBySlug(slug);
   if (!product) notFound();
+  // Runs when this cached page refreshes, not on every visit.
+  after(() => releaseExpiredStock());
   const reviewSummary = await getProductReviews(product.id);
   const siteUrl = SITE_URL;
   const image = toAbsolute(product.image);
