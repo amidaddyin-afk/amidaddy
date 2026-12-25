@@ -1,5 +1,8 @@
 import Link from "next/link";
 
+const SIZES =
+  "(min-width: 1564px) 1010px, (min-width: 900px) 68vw, calc(100vw - 3rem)";
+
 export default function ShopHero() {
   return (
     <section className="shop-hero">
@@ -27,18 +30,26 @@ export default function ShopHero() {
         </div>
 
         <figure className="shop-hero-media">
-          {/* eslint-disable-next-line @next/next/no-img-element -- Two pre-encoded widths let the browser fetch one complete hero frame. */}
-          <img
-            src="/site/shop/hero-glass-1360.webp"
-            srcSet="/site/shop/hero-glass-720.webp 720w, /site/shop/hero-glass-1360.webp 1360w"
-            sizes="(min-width: 1564px) 1010px, (min-width: 900px) 68vw, calc(100vw - 3rem)"
-            alt="Old Love, Billionaire, Heavenly and Cold War 100ml bottles behind ribbed glass"
-            width={1360}
-            height={759}
-            fetchPriority="high"
-            decoding="async"
-            className="shop-hero-img"
-          />
+          {/* Encoded ahead of time so the first visitor does not wait for the
+              image optimizer: this photo is the largest thing on the screen. */}
+          <picture>
+            <source
+              type="image/avif"
+              srcSet="/site/shop/hero-glass-720.avif 720w, /site/shop/hero-glass-1080.avif 1080w, /site/shop/hero-glass-1360.avif 1360w"
+              sizes={SIZES}
+            />
+            <img
+              src="/site/shop/hero-glass-1360.webp"
+              srcSet="/site/shop/hero-glass-720.webp 720w, /site/shop/hero-glass-1360.webp 1360w"
+              sizes={SIZES}
+              alt="Old Love, Billionaire, Heavenly and Cold War 100ml bottles behind ribbed glass"
+              width={1360}
+              height={759}
+              fetchPriority="high"
+              decoding="async"
+              className="shop-hero-img"
+            />
+          </picture>
         </figure>
       </div>
     </section>

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Jost } from "next/font/google";
+import { Cormorant_Garamond } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import Navbar from "@/components/Navbar";
-import CartSidebar from "@/components/CartSidebar";
+import LazyCartSidebar from "@/components/LazyCartSidebar";
+import MotionProvider from "@/components/MotionProvider";
 import AnnouncementBar from "@/components/AnnouncementBar";
 
 import Footer from "@/components/Footer";
@@ -20,12 +22,23 @@ const display = Cormorant_Garamond({
   subsets: ["latin"],
   variable: "--font-display",
   weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
 });
-const sans = Jost({
-  subsets: ["latin"],
+// The rupee sign alone. Google keeps it in the "latin-ext" file, so one price
+// on a page cost every visitor another 34 KB. Named first in --font-display.
+const rupee = localFont({
+  src: "./fonts/rupee-cormorant.woff2",
+  weight: "400 600",
+  adjustFontFallback: false,
+  preload: false,
+  declarations: [{ prop: "unicode-range", value: "U+20B9" }],
+});
+// Jost's Latin file, stored here rather than taken from next/font/google: Jost
+// has no rupee sign, but its "latin-ext" file claims one, so browsers fetched
+// 17 KB for a glyph that is not in it.
+const sans = localFont({
+  src: "./fonts/jost-latin.woff2",
+  weight: "300 500",
   variable: "--font-sans",
-  weight: ["300", "400", "500"],
 });
 
 const collectionShareImage = {
@@ -67,23 +80,32 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={`${display.variable} ${sans.variable}`}>
+      <body
+        className={`${display.variable} ${sans.variable}`}
+        style={
+          {
+            "--font-display": `${rupee.style.fontFamily}, ${display.style.fontFamily}`,
+          } as React.CSSProperties
+        }
+      >
         <Analytics />
         <PageViewTracker />
         <ScrollToTopOnNavigate />
-        <CartProvider>
-          <div data-surface="chrome">
-            <AnnouncementBar />
-            <Navbar />
-            <CartSidebar />
-          </div>
-          {children}
-          <div data-surface="chrome">
-            <Footer />
-            <ConsentBanner />
-            <OfferLauncher />
-          </div>
-        </CartProvider>
+        <MotionProvider>
+          <CartProvider>
+            <div data-surface="chrome">
+              <AnnouncementBar />
+              <Navbar />
+              <LazyCartSidebar />
+            </div>
+            {children}
+            <div data-surface="chrome">
+              <Footer />
+              <ConsentBanner />
+              <OfferLauncher />
+            </div>
+          </CartProvider>
+        </MotionProvider>
       </body>
     </html>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
+import { m, useReducedMotion, useScroll, useSpring } from "framer-motion";
 
 /**
  * Reading-progress rail for a long chapter.
@@ -25,9 +25,7 @@ export default function ReadingProgress() {
 
   return (
     <div className="lesson-progress" aria-hidden="true">
-      <motion.span
-        style={{ scaleX: reduceMotion ? scrollYProgress : smoothed }}
-      />
+      <m.span style={{ scaleX: reduceMotion ? scrollYProgress : smoothed }} />
     </div>
   );
 }

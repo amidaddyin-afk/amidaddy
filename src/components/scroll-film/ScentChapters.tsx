@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { m, useScroll, useTransform } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import ChapterFilm from "@/components/journey/ChapterFilm";
 import GlassFilm from "@/components/scroll-film/GlassFilm";
@@ -78,13 +78,13 @@ function Chapter({
     >
       <div className="scent-chapter-stage">
         <GlassFilm />
-        <motion.p
+        <m.p
           className="scent-film-word"
           aria-hidden="true"
           style={animate ? { x: wordX } : undefined}
         >
           {chapter.name}
-        </motion.p>
+        </m.p>
         <div className="scent-film-picture">
           <ChapterFilm
             sameFrame
@@ -95,7 +95,7 @@ function Chapter({
           />
         </div>
         <div className="scent-film-veil" aria-hidden="true" />
-        <motion.div
+        <m.div
           className="scent-cutout"
           aria-hidden="true"
           style={animate ? { y: cutoutY, rotate: cutoutRotate } : undefined}
@@ -107,8 +107,8 @@ function Chapter({
             height={960}
             sizes="(max-width: 900px) 70vw, 34vw"
           />
-        </motion.div>
-        <motion.div
+        </m.div>
+        <m.div
           className="scent-beat-copy"
           style={animate ? { y: copyY } : undefined}
         >
@@ -120,7 +120,7 @@ function Chapter({
           <Link href={`/products/${chapter.slug}`} className="scent-film-link">
             Explore {chapter.name} <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
-        </motion.div>
+        </m.div>
       </div>
     </article>
   );

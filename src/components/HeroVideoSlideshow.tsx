@@ -19,6 +19,9 @@ const FILMS = [
 /** Crossfade length. Must match the opacity transition on .house-hero-video. */
 const FADE_MS = 1000;
 
+/** How long before a film ends the next one starts to download, in seconds. */
+const PRELOAD_LEAD = 5;
+
 const subscribe = () => () => {};
 
 /**
@@ -53,8 +56,8 @@ function shouldPlay() {
  * it. There is never a gap where the still photograph shows through.
  *
  * Two <video> elements alternate rather than one being torn down and rebuilt
- * per slide. The idle element preloads the next film while the visible one
- * plays, so the cut is a swap between two already-decoded elements instead of
+ * per slide. The idle element loads the next film in the visible one's last
+ * seconds (so someone who scrolls straight past downloads one, not two), so the cut is a swap between two already-decoded elements instead of
  * a cold load - that is what removes the stutter at each handover. Only two
  * are ever mounted, so this costs one extra buffered clip, not the whole set.
  *
@@ -79,6 +82,8 @@ export default function HeroVideoSlideshow() {
   // Set once the current film has begun handing over, so the several
   // timeupdate events in its last second trigger one advance, not several.
   const advancing = useRef(false);
+  /** The current film is close enough to its end to fetch the next. */
+  const [ending, setEnding] = useState(false);
   const refs = [
     useRef<HTMLVideoElement>(null),
     useRef<HTMLVideoElement>(null),
@@ -134,13 +139,11 @@ export default function HeroVideoSlideshow() {
     // Rebind the idle slot to the next film only once the current one is on
     // screen and fully faded in. Doing it at the cut blanked the outgoing
     // film mid-fade, which is the "pause on a photo" the handover showed.
-    if (!visible) return;
-    const idle = refs[slot === 0 ? 1 : 0].current;
-    const timer = window.setTimeout(() => bind(idle, nextFilm.slug), FADE_MS);
-    return () => window.clearTimeout(timer);
+    if (!visible || !ending) return;
+    bind(refs[slot === 0 ? 1 : 0].current, nextFilm.slug);
     // refs is a stable pair of ref objects; slot and index drive the change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allowed, afterLoad, index, slot, paused, visible]);
+  }, [allowed, afterLoad, index, slot, paused, visible, ending]);
 
   // Stop decoding while nobody is looking: offscreen, or the tab is hidden.
   // An explicit pause is never overridden - `paused` is checked before any
@@ -179,6 +182,7 @@ export default function HeroVideoSlideshow() {
   const advance = () => {
     if (advancing.current) return;
     advancing.current = true;
+    setEnding(false);
     setIndex((current) => (current + 1) % FILMS.length);
     setSlot((current) => (current === 0 ? 1 : 0));
   };
@@ -255,11 +259,14 @@ export default function HeroVideoSlideshow() {
               showing
                 ? (e) => {
                     const v = e.currentTarget;
-                    const incoming = ready[slot === 0 ? 1 : 0];
+                    const left = v.duration - v.currentTime;
                     if (
-                      incoming === nextFilm.slug &&
-                      v.duration - v.currentTime <= FADE_MS / 1000
+                      left <= PRELOAD_LEAD &&
+                      v.currentTime > (1.2 * FADE_MS) / 1000
                     )
+                      setEnding(true);
+                    const incoming = ready[slot === 0 ? 1 : 0];
+                    if (incoming === nextFilm.slug && left <= FADE_MS / 1000)
                       advance();
                   }
                 : undefined
