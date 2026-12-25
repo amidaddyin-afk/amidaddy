@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
   LazyMotion,
@@ -14,9 +14,11 @@ import type { Product } from "@/lib/data";
 import { useCart } from "@/context/CartContext";
 import { formatInr } from "@/lib/money";
 import {
+  COMBO_FILL_EVENT,
   COMBO_SIZE,
   COMBO_LIST_PAISE,
   COMBO_TIERS,
+  comboBundlePaise,
   comboDiscountPaise,
   nextComboTier,
 } from "@/lib/commerce";
@@ -27,6 +29,26 @@ const loadLayoutMotion = () =>
   import("@/lib/motion-layout").then((module) => module.default);
 
 type Picked = { product: Product; qty: number };
+
+/** Ready-made sets. The names follow each scent's own occasion in the
+ *  catalogue: Cold War is the office one, Billionaire the night one, and so
+ *  on. A set is only offered while every bottle in it is in stock. */
+const SUGGESTIONS = [
+  {
+    name: "The complete four",
+    slugs: ["old-love", "billionaire", "heavenly", "coldwar"],
+  },
+  {
+    name: "Office, evening, date",
+    slugs: ["coldwar", "billionaire", "old-love"],
+  },
+  { name: "Day to night", slugs: ["coldwar", "billionaire"] },
+  { name: "Soft and warm", slugs: ["heavenly", "old-love"] },
+];
+
+/** One of each scent: the set every visitor starts from. */
+const oneOfEach = (products: Product[]): Picked[] =>
+  products.slice(0, 4).map((product) => ({ product, qty: 1 }));
 
 /**
  * Build-your-own gift combo.
@@ -43,7 +65,7 @@ type Picked = { product: Product; qty: number };
 export default function ComboBuilder({ products }: { products: Product[] }) {
   const { addItem, openCart } = useCart();
   const reduceMotion = useReducedMotion();
-  const [picked, setPicked] = useState<Picked[]>([]);
+  const [picked, setPicked] = useState<Picked[]>(() => oneOfEach(products));
   const [dragOver, setDragOver] = useState(false);
   const [added, setAdded] = useState(false);
   const liveRef = useRef<HTMLParagraphElement>(null);
@@ -67,6 +89,29 @@ export default function ComboBuilder({ products }: { products: Product[] }) {
   );
   const netPaise = grossPaise - discountPaise;
   const next = nextComboTier(qty);
+
+  // "Build your set" tapped while already here: an emptied set fills up again,
+  // one the shopper has started choosing is left alone.
+  useEffect(() => {
+    const fill = () =>
+      setPicked((previous) =>
+        previous.length ? previous : oneOfEach(products),
+      );
+    window.addEventListener(COMBO_FILL_EVENT, fill);
+    return () => window.removeEventListener(COMBO_FILL_EVENT, fill);
+  }, [products]);
+
+  const suggestions = SUGGESTIONS.flatMap(({ name, slugs }) => {
+    const bottles = slugs.flatMap((slug) =>
+      products.filter((product) => product.slug === slug),
+    );
+    return bottles.length === slugs.length ? [{ name, bottles }] : [];
+  });
+  const isPicked = (bottles: Product[]) =>
+    picked.length === bottles.length &&
+    bottles.every((bottle) =>
+      picked.some((row) => row.product.id === bottle.id && row.qty === 1),
+    );
 
   const add = (product: Product) =>
     setPicked((previous) => {
@@ -110,30 +155,84 @@ export default function ComboBuilder({ products }: { products: Product[] }) {
           Pick your combination.
         </h2>
         <p className="combo-lede">
-          The more {COMBO_SIZE} bottles you pick, the less each one costs. Mix
-          the four signatures however you like.
+          {products.length >= 4
+            ? `All four ${COMBO_SIZE} scents are in your set, at the lowest price per bottle. Want fewer? Try a suggested set or change it yourself.`
+            : `The more ${COMBO_SIZE} bottles you pick, the less each one costs. Mix the signatures however you like.`}
         </p>
-        <ol className="combo-tiers">
-          <li data-reached={qty >= 1 ? "true" : "false"}>
-            <strong>1 bottle</strong>
-            <span>{formatInr(COMBO_LIST_PAISE)}</span>
-          </li>
-          {[...COMBO_TIERS].reverse().map((tier) => (
-            <li
-              key={tier.minQty}
-              data-reached={qty >= tier.minQty ? "true" : "false"}
-            >
-              <strong>
-                {tier.minQty} bottles for {formatInr(tier.totalPaise)}
-              </strong>
-              <span>
-                <s>{formatInr(COMBO_LIST_PAISE * tier.minQty)}</s>{" "}
-                {tier.percent}% off
-              </span>
+        {/* The suggested sets below carry the prices; without them (too few
+            scents in stock) the plain price list stands in. */}
+        {suggestions.length === 0 && (
+          <ol className="combo-tiers">
+            <li data-reached={qty >= 1 ? "true" : "false"}>
+              <strong>1 bottle</strong>
+              <span>{formatInr(COMBO_LIST_PAISE)}</span>
             </li>
-          ))}
-        </ol>
+            {[...COMBO_TIERS].reverse().map((tier) => (
+              <li
+                key={tier.minQty}
+                data-reached={qty >= tier.minQty ? "true" : "false"}
+              >
+                <strong>
+                  {tier.minQty} bottles for {formatInr(tier.totalPaise)}
+                </strong>
+                <span>
+                  <s>{formatInr(COMBO_LIST_PAISE * tier.minQty)}</s>{" "}
+                  {tier.percent}% off
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
       </div>
+
+      {suggestions.length > 0 && (
+        <div className="combo-picks">
+          <h3 className="eyebrow">Suggested sets</h3>
+          <ul>
+            {suggestions.map(({ name, bottles }) => (
+              <li key={name}>
+                <button
+                  type="button"
+                  aria-pressed={isPicked(bottles)}
+                  onClick={() =>
+                    setPicked(bottles.map((product) => ({ product, qty: 1 })))
+                  }
+                >
+                  <span className="combo-picks-shots" aria-hidden="true">
+                    {bottles.map((product) => (
+                      <span key={product.id}>
+                        <Photo
+                          src={catalogCardImage(product, COMBO_SIZE)}
+                          alt=""
+                          fill
+                          sizes="44px"
+                          className="object-cover"
+                        />
+                      </span>
+                    ))}
+                  </span>
+                  <strong>{name}</strong>
+                  <span className="combo-picks-names">
+                    {bottles.map((product) => product.name).join(" + ")}
+                  </span>
+                  <span className="combo-picks-price">
+                    {bottles.length} for{" "}
+                    {formatInr(comboBundlePaise(bottles.length))}
+                    <b>
+                      {
+                        COMBO_TIERS.find(
+                          (tier) => tier.minQty === bottles.length,
+                        )?.percent
+                      }
+                      % off
+                    </b>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="combo-stage">
         <ul className="combo-shelf">
@@ -200,7 +299,7 @@ export default function ComboBuilder({ products }: { products: Product[] }) {
 
           {picked.length === 0 ? (
             <p className="combo-basket-empty">
-              Drag a bottle here, or use Add.
+              Your set is empty. Choose a suggested set or use Add.
             </p>
           ) : (
             <ul className="combo-basket-list">
