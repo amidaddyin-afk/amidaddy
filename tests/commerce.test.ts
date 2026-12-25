@@ -106,19 +106,67 @@ test("a pre-made 4 x 100ml pack never counts as a bundle bottle", () => {
   assert.equal(comboDiscountPaise([pack, bottle(1)]).discountPaise, 0);
 });
 
-test("bundles are 1196 / 1699 / 2299 / 2876, packed beyond that", () => {
+test("bundles are 1196 / 1699 / 2299 / 2876, and Rs 719 a bottle beyond that", () => {
   assert.equal(comboBundlePaise(1), 119_600);
   assert.equal(comboBundlePaise(2), 169_900);
   assert.equal(comboBundlePaise(3), 229_900);
   assert.equal(comboBundlePaise(4), 287_600);
-  assert.equal(comboBundlePaise(5), 229_900 + 169_900);
-  assert.equal(comboBundlePaise(6), 287_600 + 169_900);
+  assert.equal(comboBundlePaise(5), 5 * 71_900);
+  assert.equal(comboBundlePaise(6), 6 * 71_900);
   assert.equal(comboBundlePaise(8), 2 * 287_600);
+  // Four or more is always 40% off, as the offer says.
+  for (let qty = 4; qty <= 40; qty += 1) {
+    const { percent, discountPaise } = comboDiscountPaise([bottle(qty)]);
+    assert.equal(percent, 40, `${qty} bottles`);
+    assert.equal(qty * 119_600 - discountPaise, qty * 71_900);
+  }
   // Nearest whole percent: 28.97, 35.93, 39.88 -> 29, 36, 40.
   assert.deepEqual(
     COMBO_TIERS.map((tier) => tier.percent),
     [40, 36, 29],
   );
+});
+
+test("no mix of products takes the offer past 40% or onto a 20ml", () => {
+  const LIST = 119_600;
+  // Price of 100ml singles alone, by quantity.
+  const paid = (qty: number) =>
+    qty * LIST - comboDiscountPaise([bottle(qty)]).discountPaise;
+  const set20 = { size: "20ml", packSize: 4, qty: 1, unitPricePaise: 69_500 };
+  const set100 = {
+    size: "100ml",
+    packSize: 4,
+    qty: 1,
+    unitPricePaise: 287_600,
+  };
+  for (let big = 0; big <= 20; big += 1)
+    for (let small = 0; small <= 12; small += 1)
+      for (const extras of [[], [set20], [set100], [set20, set100]]) {
+        // Spread over several scents, as a real bag would be.
+        const lines = [
+          bottle(Math.ceil(big / 2)),
+          bottle(Math.floor(big / 2)),
+          bottle(small, "20ml", 19_700),
+          ...extras,
+        ].filter((line) => line.qty > 0);
+        const { discountPaise } = comboDiscountPaise(lines);
+        const label = `${big} x 100ml + ${small} x 20ml + ${extras.length} sets`;
+        // The saving depends on the 100ml singles only: everything else in the
+        // bag is charged in full.
+        assert.equal(discountPaise, big * LIST - paid(big), label);
+        assert.ok(discountPaise * 100 <= big * LIST * 40, label);
+      }
+
+  // Four 100ml and one 20ml: Rs 2,876 plus the full Rs 197.
+  const lines = [bottle(4), bottle(1, "20ml", 19_700)];
+  const total = 4 * LIST + 19_700 - comboDiscountPaise(lines).discountPaise;
+  assert.equal(total, 287_600 + 19_700);
+  // 20ml bottles alone never earn it, however many.
+  for (let qty = 1; qty <= 40; qty += 1)
+    assert.equal(
+      comboDiscountPaise([bottle(qty, "20ml", 19_700)]).discountPaise,
+      0,
+    );
 });
 
 test("only 100ml bottles count toward the combo tier", () => {

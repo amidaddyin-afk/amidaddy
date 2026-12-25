@@ -216,8 +216,10 @@ export default function ComboBuilder({ products }: { products: Product[] }) {
                     {bottles.map((product) => product.name).join(" + ")}
                   </span>
                   <span className="combo-picks-price">
-                    {bottles.length} for{" "}
-                    {formatInr(comboBundlePaise(bottles.length))}
+                    <span>
+                      {bottles.length} for{" "}
+                      {formatInr(comboBundlePaise(bottles.length))}
+                    </span>
                     <b>
                       {
                         COMBO_TIERS.find(
