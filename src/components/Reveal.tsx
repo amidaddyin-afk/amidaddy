@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { m, useReducedMotion } from "framer-motion";
 import { createElement } from "react";
 import type { ElementType, ReactNode } from "react";
 import {
@@ -55,7 +55,7 @@ export default function Reveal({
 }) {
   const reduceMotion = useReducedMotion();
   const coarsePointer = useCoarsePointer();
-  const MotionTag = motion[as as keyof typeof motion] as typeof motion.div;
+  const MotionTag = m[as as keyof typeof m] as typeof m.div;
 
   if (reduceMotion) {
     return createElement(as, { className, id }, children);

@@ -3,12 +3,7 @@
 import { useRef } from "react";
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import {
-  motion,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-} from "framer-motion";
+import { m, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import Photo from "@/components/Photo";
 
@@ -86,11 +81,11 @@ function Frame({
 
   return (
     <div ref={trackRef} className="cine-frame-track">
-      <motion.div
+      <m.div
         className="cine-frame"
         style={reduce ? frameVars : { ...frameVars, scale, opacity }}
       >
-        <motion.div
+        <m.div
           className="cine-frame-media"
           style={reduce ? undefined : { y: imageY }}
         >
@@ -102,7 +97,7 @@ function Frame({
             sizes="100vw"
             className="object-cover"
           />
-        </motion.div>
+        </m.div>
         <div className="cine-frame-spot" />
         <div className="cine-frame-veil" />
 
@@ -116,7 +111,7 @@ function Frame({
         </div>
 
         {!isLast && <span className="cine-frame-rule" aria-hidden="true" />}
-      </motion.div>
+      </m.div>
     </div>
   );
 }

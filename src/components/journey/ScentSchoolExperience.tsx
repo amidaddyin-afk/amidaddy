@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { m, useScroll, useTransform } from "framer-motion";
 import { ArrowDown, ArrowRight, Clock3 } from "lucide-react";
 import { LESSONS_WITH_NUMBERS, TOTAL_MINUTES } from "@/lib/scent-school";
 import {
@@ -61,7 +61,7 @@ export default function ScentSchoolExperience({
 
       {/* ---- 00 Opening ---- */}
       <section ref={heroRef} className="journey-hero">
-        <motion.div
+        <m.div
           className="journey-hero-media"
           style={animate ? { scale: mediaScale, y: mediaY } : undefined}
         >
@@ -70,13 +70,13 @@ export default function ScentSchoolExperience({
             progress={heroFilm}
             alt="Bergamot peel, jasmine petals and cedar fragments suspended around a single amber droplet"
           />
-        </motion.div>
-        <motion.div
+        </m.div>
+        <m.div
           className="journey-hero-veil"
           style={animate ? { opacity: veilOpacity } : undefined}
         />
 
-        <motion.div
+        <m.div
           className="journey-hero-copy"
           style={animate ? { y: copyY, opacity: copyOpacity } : undefined}
           initial={animate ? "hidden" : false}
@@ -88,7 +88,7 @@ export default function ScentSchoolExperience({
             },
           }}
         >
-          <motion.p
+          <m.p
             className="journey-hero-eyebrow"
             variants={{
               hidden: { opacity: 0, y: 10 },
@@ -100,16 +100,16 @@ export default function ScentSchoolExperience({
             }}
           >
             Scent School
-          </motion.p>
-          <motion.h1
+          </m.p>
+          <m.h1
             variants={{
               hidden: { opacity: 0, y: 28 },
               visible: { opacity: 1, y: 0, transition: { duration: 1, ease } },
             }}
           >
             From a note to a feeling.
-          </motion.h1>
-          <motion.p
+          </m.h1>
+          <m.p
             className="journey-hero-lede"
             variants={{
               hidden: { opacity: 0, y: 16 },
@@ -121,8 +121,8 @@ export default function ScentSchoolExperience({
             }}
           >
             A journey through the art of fragrance.
-          </motion.p>
-          <motion.div
+          </m.p>
+          <m.div
             className="journey-hero-actions"
             variants={{
               hidden: { opacity: 0, y: 14 },
@@ -139,8 +139,8 @@ export default function ScentSchoolExperience({
             <a href="#lessons" className="journey-cta-quiet">
               Browse the lessons
             </a>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
 
         {/* Decorative marginalia, mirroring the printed-page feel. */}
         <p className="journey-hero-margin" data-side="left" aria-hidden="true">
@@ -259,7 +259,7 @@ export default function ScentSchoolExperience({
 
       {/* ---- The written course ---- */}
       <section id="lessons" className="journey-lessons">
-        <motion.div
+        <m.div
           className="journey-lessons-head"
           initial={animate ? { opacity: 0, y: 24 } : false}
           whileInView={{ opacity: 1, y: 0 }}
@@ -274,7 +274,7 @@ export default function ScentSchoolExperience({
             Eight focused chapters, {TOTAL_MINUTES} minutes in total. Free, and
             without sign-up.
           </p>
-        </motion.div>
+        </m.div>
 
         <ol className="lesson-rows">
           {LESSONS_WITH_NUMBERS.map((lesson) => (

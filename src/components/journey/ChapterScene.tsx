@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { m, useScroll, useTransform } from "framer-motion";
 import type { Chapter } from "@/lib/scent-journey";
 import ChapterFilm from "./ChapterFilm";
 import { useJourneyMotion } from "./useJourneyMotion";
@@ -64,7 +64,7 @@ export default function ChapterScene({
             alt={chapter.imageAlt}
           />
         ) : (
-          <motion.div
+          <m.div
             className="chapter-media-inner"
             style={animate ? { y: mediaY, scale: mediaScale } : undefined}
           >
@@ -79,12 +79,12 @@ export default function ChapterScene({
             ) : (
               <div className="chapter-media-fallback" data-scene={chapter.id} />
             )}
-          </motion.div>
+          </m.div>
         )}
         <div className="chapter-media-veil" />
       </div>
 
-      <motion.div
+      <m.div
         className="chapter-copy"
         initial={animate ? { opacity: 0, y: 28 } : false}
         whileInView={{ opacity: 1, y: 0 }}
@@ -106,7 +106,7 @@ export default function ChapterScene({
           </p>
         )}
         {children}
-      </motion.div>
+      </m.div>
     </section>
   );
 }

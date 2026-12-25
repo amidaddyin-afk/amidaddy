@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useNearView } from "@/lib/use-near-view";
 
 type AuthState = "unknown" | "signed-out" | "signed-in";
 
@@ -20,12 +21,17 @@ type AuthState = "unknown" | "signed-out" | "signed-in";
  * scope. The footer is in the root layout, so a static import pulled the whole
  * auth client (~200KB, measured 82% unused on the homepage) into the first-load
  * bundle of every route to decide between two pairs of links. Deferring it
- * moves that cost off the critical path; the resolved markup is unchanged.
+ * moves that cost off the critical path; the resolved markup is unchanged. It
+ * also waits until the footer is about a screen away: on a phone the import
+ * still competed with the first screen's photos and films.
  */
 export default function FooterAccountLinks() {
   const [state, setState] = useState<AuthState>("unknown");
+  const linkRef = useRef<HTMLAnchorElement>(null);
+  const near = useNearView(linkRef);
 
   useEffect(() => {
+    if (!near) return;
     let active = true;
     let unsubscribe: (() => void) | undefined;
 
@@ -58,7 +64,7 @@ export default function FooterAccountLinks() {
       active = false;
       unsubscribe?.();
     };
-  }, []);
+  }, [near]);
 
   if (state === "signed-in") {
     return (
@@ -71,7 +77,9 @@ export default function FooterAccountLinks() {
 
   return (
     <>
-      <Link href="/login">Sign in</Link>
+      <Link ref={linkRef} href="/login">
+        Sign in
+      </Link>
       <Link href="/signup">Create account</Link>
     </>
   );
