@@ -70,7 +70,7 @@ test("every page shell declares a data-surface", () => {
     ["src/app/page.tsx", "story"],
     ["src/app/scent-school/page.tsx", "story"],
     ["src/components/ProductDetail.tsx", "story"],
-    ["src/app/shop/page.tsx", "commerce"],
+    ["src/app/shop/layout.tsx", "commerce"],
     ["src/app/account/page.tsx", "commerce"],
     ["src/components/CheckoutClient.tsx", "commerce"],
     ["src/components/AdminPortal.tsx", "commerce"],

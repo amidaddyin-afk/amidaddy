@@ -601,3 +601,53 @@ body .shop-page.cinematic {
     text-transform: none;
   }
 }
+
+/* Loading placeholders (src/components/Skeleton.tsx). */
+html body .sk-bar,
+html body .sk-block {
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+  animation: sk-pulse 1.5s ease-in-out infinite alternate;
+}
+html body .sk-bar {
+  display: inline-block;
+  max-width: 100%;
+  height: 0.72em;
+  vertical-align: baseline;
+}
+html body .sk-button {
+  width: 7.5rem;
+  height: 2.8rem;
+}
+html body .sk-combo {
+  min-height: 47rem;
+}
+@media (max-width: 640px) {
+  html body .sk-combo {
+    min-height: 82rem;
+  }
+}
+html body .sk-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 2rem;
+  border-bottom: 1px solid var(--line);
+  padding: 1.35rem 0.5rem;
+}
+html body .sk-row > div {
+  display: grid;
+  gap: 0.45rem;
+}
+html body .sk-row > div:last-child {
+  justify-items: end;
+}
+@keyframes sk-pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .sk-bar,
+  html body .sk-block {
+    animation: none;
+  }
+}
