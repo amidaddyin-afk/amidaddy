@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, RotateCcw, Sparkles } from "lucide-react";
 import type { FragranceFamily, Product } from "@/lib/data";
+import { catalogCardImage } from "@/features/catalog/photo-order";
 import { analytics } from "@/lib/analytics";
 
 const questions: Array<{
@@ -101,9 +102,7 @@ export default function ScentFinder({ products }: { products: Product[] }) {
                 >
                   <span className="sf-meter-shot">
                     <Image
-                      src={
-                        product.variantImages?.["20ml"]?.[0] ?? product.image
-                      }
+                      src={catalogCardImage(product, "20ml")}
                       alt=""
                       fill
                       sizes="56px"

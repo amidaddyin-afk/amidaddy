@@ -24,14 +24,12 @@ export function VerifyEmailForm({ email }: { email: string }) {
     <main data-surface="commerce" className="auth-shell">
       <aside className="auth-aside" aria-hidden="true">
         <Photo
-          src="/site/account/sign-in.webp"
+          src="/combos/discovery-4x20ml/glass-portrait.webp"
           alt=""
           fill
           sizes="(max-width: 1024px) 0px, 45vw"
           className="object-cover"
         />
-        <div className="auth-aside-scrim" />
-        <p className="auth-aside-copy">Presence, before words.</p>
       </aside>
       <div className="auth-panel border-line bg-raised border p-7 sm:p-9">
         <form action={formAction}>

@@ -111,6 +111,7 @@ export default function ProductGallery({
               src={src}
               alt={`${name} ${concentration} — view ${position + 1} of ${images.length}`}
               fill
+              quality={82}
               // The first frame is the one the card morphs into, so it must not
               // wait for lazy loading.
               priority={position === 0}

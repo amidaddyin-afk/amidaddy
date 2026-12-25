@@ -1,5 +1,66 @@
 import type { Product, ProductMedia, ProductVariant } from "@/lib/data";
 
+type Size = ProductVariant["name"];
+
+/**
+ * The house photograph for every product and size: the bottle half in the
+ * light, half behind reeded glass. It leads the card, the product page and the
+ * bag, so every size is introduced the same way and always by its own bottle.
+ * Rendered by scripts/build-glass-shots.mjs.
+ *
+ * This outranks the first photo saved in the admin portal; saved photos follow
+ * it. To let the portal choose the first photo again, delete the entry here.
+ */
+const SIGNATURE_PHOTOS: Record<string, Partial<Record<Size, string>>> = {
+  "old-love": {
+    "20ml": "/fragrances/old-love/20ml/glass-portrait.webp",
+    "100ml": "/fragrances/old-love/100ml/glass-portrait.webp",
+  },
+  heavenly: {
+    "20ml": "/fragrances/heavenly/20ml/glass-portrait.webp",
+    "100ml": "/fragrances/heavenly/100ml/glass-portrait.webp",
+  },
+  coldwar: {
+    "20ml": "/fragrances/coldwar/20ml/glass-portrait.webp",
+    "100ml": "/fragrances/coldwar/100ml/glass-portrait.webp",
+  },
+  billionaire: {
+    "20ml": "/fragrances/billionaire/20ml/glass-portrait.webp",
+    "100ml": "/fragrances/billionaire/100ml/glass-portrait.webp",
+  },
+  "signature-combo-20ml": {
+    "20ml": "/combos/discovery-4x20ml/glass-portrait.webp",
+  },
+  "signature-combo-100ml": {
+    "100ml": "/combos/collection-4x100ml/glass-portrait.webp",
+  },
+};
+
+/** Photos too small for the frames they are shown in, so they render soft.
+ *  Matched by the end of the address because uploads carry a storage host. */
+const SOFT_PHOTOS = [
+  "/100ml/glass.webp",
+  "/100ml/glass-wide.webp",
+  "/collection-4x100ml/pack-wide.webp",
+  "/08097ed4-3890-4303-b23e-d129242d5623-grok-image-55deef60-4abc-446c-a8de-d1fdd649d1f9.jpg",
+];
+
+const signaturePhoto = (product: Product, size: Size) =>
+  SIGNATURE_PHOTOS[product.slug]?.[size];
+
+/** Lead with the house photograph, then the size's own sharp photos. */
+const withSignature = (product: Product, size: Size, photos: string[]) => {
+  const signature = signaturePhoto(product, size);
+  if (!signature) return photos;
+  return [
+    signature,
+    ...photos.filter(
+      (url) =>
+        url !== signature && !SOFT_PHOTOS.some((soft) => url.endsWith(soft)),
+    ),
+  ];
+};
+
 /** The image a shopper sees on a catalogue card for the selected size.
  * A photo saved into this size's own gallery is the most specific answer, so it
  * wins. The replaced catalogue cover only stands in for sizes with no photos of
@@ -8,7 +69,10 @@ export const catalogCardImage = (
   product: Product,
   size: ProductVariant["name"],
 ) =>
-  product.variantImages?.[size]?.[0] ?? product.catalogImage ?? product.image;
+  signaturePhoto(product, size) ??
+  product.variantImages?.[size]?.[0] ??
+  product.catalogImage ??
+  product.image;
 
 /**
  * The photos a product page shows for the selected size - and only those.
@@ -25,7 +89,9 @@ export const productGalleryImages = (
   size: ProductVariant["name"],
 ) => {
   if (product.variantImages?.[size]?.length)
-    return product.variantImages[size]!;
+    return withSignature(product, size, product.variantImages[size]!);
+  // Signature products never borrow the shared shoot: it mixes bottle sizes.
+  if (signaturePhoto(product, size)) return withSignature(product, size, []);
   return product.catalogImage
     ? [
         product.catalogImage,

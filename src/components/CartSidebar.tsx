@@ -5,6 +5,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { X, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { useCart } from "@/context/CartContext";
+import { catalogCardImage } from "@/features/catalog/photo-order";
 import { useRouter } from "next/navigation";
 import { formatInr } from "@/lib/money";
 import { DEFAULT_FREE_SHIPPING_PAISE } from "@/lib/commerce";
@@ -168,10 +169,7 @@ export default function CartSidebar() {
                     >
                       <div className="bg-raised h-20 w-16 flex-shrink-0 overflow-hidden">
                         <Image
-                          src={
-                            item.product.variantImages?.[item.size]?.[0] ??
-                            item.product.image
-                          }
+                          src={catalogCardImage(item.product, item.size)}
                           alt={item.product.name}
                           width={64}
                           height={80}
@@ -271,8 +269,7 @@ export default function CartSidebar() {
                     </p>
                     <div className="flex gap-2 overflow-x-auto pb-1">
                       {suggestions.map((product) => {
-                        const image =
-                          product.variantImages?.["20ml"]?.[0] ?? product.image;
+                        const image = catalogCardImage(product, "20ml");
                         const price = product.variants.find(
                           (variant) => variant.name === "20ml",
                         )?.pricePaise;

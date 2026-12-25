@@ -1,0 +1,558 @@
+/* Reeded glass, the store's one material. Every page is composed like the
+   product photograph: clear on the left, a bright edge, then ribbed glass. */
+
+@property --rib-open {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+:root {
+  --rib: 36px;
+  /* One rib: a lit shoulder, a clear body, a shaded valley. */
+  --ribs: repeating-linear-gradient(
+    90deg,
+    rgb(255 255 255 / 0.13) 0 1px,
+    rgb(255 255 255 / 0.05) 3px,
+    transparent 10px,
+    rgb(0 0 0 / 0.13) 25px,
+    rgb(0 0 0 / 0.03) 32px,
+    rgb(255 255 255 / 0.05) 35px,
+    rgb(255 255 255 / 0.13) var(--rib)
+  );
+  --glass-lip: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.12),
+    rgb(255 255 255 / 0.75) 22%,
+    rgb(255 255 255 / 0.28) 55%,
+    rgb(255 255 255 / 0.65) 82%,
+    rgb(255 255 255 / 0.1)
+  );
+  --sheet-ground: #101312;
+  --sheet-glow: #20393f;
+  --sheet-warm: #4a3220;
+}
+:root:has([data-world="old-love"].product-page) {
+  --sheet-ground: #14080a;
+  --sheet-glow: #5a1119;
+  --sheet-warm: #54301f;
+}
+:root:has([data-world="heavenly"].product-page) {
+  --sheet-ground: #15110d;
+  --sheet-glow: #5a4350;
+  --sheet-warm: #6b4f33;
+}
+:root:has([data-world="coldwar"].product-page) {
+  --sheet-ground: #071218;
+  --sheet-glow: #10465e;
+  --sheet-warm: #1b5a70;
+}
+:root:has([data-world="billionaire"].product-page) {
+  --sheet-ground: #0f0d0c;
+  --sheet-glow: #2b2622;
+  --sheet-warm: #6a4020;
+}
+
+/* ---------- The sheet: one pane standing behind the whole page ---------- */
+
+/* The ground is on the root: on body it would be painted over the sheet. */
+html:not(:has(.admin-shell)) {
+  background: var(--sheet-ground);
+}
+html:not(:has(.admin-shell)) body {
+  background: transparent;
+}
+/* Fixed, so the page slides past it and it is painted once. */
+html:not(:has(.admin-shell)) body::before,
+html:not(:has(.admin-shell)) body::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0 0 0 58%;
+  pointer-events: none;
+}
+html:not(:has(.admin-shell)) body::before {
+  left: 0;
+  background:
+    radial-gradient(
+      46% 60% at 88% 74%,
+      color-mix(in oklab, var(--sheet-warm) 85%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      60% 80% at 62% 28%,
+      color-mix(in oklab, var(--sheet-glow) 80%, transparent),
+      transparent
+    );
+}
+html:not(:has(.admin-shell)) body::after {
+  background:
+    var(--glass-lip) 0 0 / 2px 100% no-repeat,
+    linear-gradient(90deg, rgb(0 0 0 / 0.3), transparent 14px),
+    var(--ribs);
+}
+/* Where one centred column is the whole page, the edge would run through it. */
+html:has(
+    :is(
+      .empty-state,
+      .system-state,
+      .policy-shell,
+      .checkout-shell,
+      .account-shell
+    )
+  )
+  body::after {
+  background: var(--ribs) !important;
+  mask-image: linear-gradient(90deg, transparent 20%, #000);
+}
+/* The page itself is clear, so the sheet shows through it. */
+html body main:not(.admin-shell),
+html body .product-page.cinematic[data-world],
+html body .shop-page.cinematic,
+html body :is(.pdp-close, .finder-section, .empty-state, .system-state) {
+  background: transparent;
+}
+
+/* ---------- Panes: anything that holds a form, an offer or a card ---------- */
+
+html
+  body
+  :is(
+    .auth-panel,
+    .sf-card,
+    .ap-glass,
+    .combo-builder,
+    .shop-filters,
+    .checkout-shell .surface,
+    .not-found > div
+  ) {
+  border: 1px solid rgb(255 255 255 / 0.13);
+  background:
+    linear-gradient(
+        90deg,
+        rgb(255 255 255 / 0.55),
+        rgb(255 255 255 / 0.08) 60%,
+        transparent
+      )
+      0 0 / 100% 1px no-repeat,
+    linear-gradient(
+      115deg,
+      rgb(255 255 255 / 0.075),
+      rgb(255 255 255 / 0.025) 45%,
+      rgb(255 255 255 / 0.06)
+    ),
+    color-mix(in oklab, var(--sheet-ground) 78%, transparent);
+  box-shadow: 0 1.5rem 3.5rem rgb(0 0 0 / 0.28);
+}
+html body .shop-page.cinematic .product-card {
+  background:
+    linear-gradient(
+      115deg,
+      rgb(255 255 255 / 0.07),
+      rgb(255 255 255 / 0.02) 45%,
+      rgb(255 255 255 / 0.05)
+    ),
+    #161a18;
+}
+
+/* ---------- The film, seen through the glass on both sides ---------- */
+
+.glass-film {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+}
+.glass-film canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.glass-film canvas[data-drawn] {
+  opacity: 0.9;
+}
+/* Words stand on the glass, so it darkens toward the outer edges. */
+.glass-film::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--world) 80%, transparent),
+      color-mix(in srgb, var(--world) 64%, transparent) 24%,
+      color-mix(in srgb, var(--world) 20%, transparent) 36% 64%,
+      color-mix(in srgb, var(--world) 64%, transparent) 76%,
+      color-mix(in srgb, var(--world) 80%, transparent)
+    ),
+    var(--ribs);
+}
+@media (min-width: 901px) {
+  /* The cut edges of the two panes, where the clear film begins. */
+  :is(.scent-film-stage, .scent-chapter-stage)::before,
+  :is(.scent-film-stage, .scent-chapter-stage)::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    bottom: 0;
+    left: calc(50% - var(--pic) / 2 - 1px);
+    width: 2px;
+    background: var(--glass-lip);
+    pointer-events: none;
+  }
+  :is(.scent-film-stage, .scent-chapter-stage)::after {
+    left: calc(50% + var(--pic) / 2 - 1px);
+  }
+  .scent-film-word {
+    opacity: 0.1;
+  }
+}
+
+/* ---------- Product page ---------- */
+
+/* The bottle stands on the page's own sheet of glass: clear to its left, ribbed
+   to its right, so the photograph has no edge. */
+html body .pdp-hero.pdp-hero--single {
+  background: transparent;
+}
+html body .pdp-hero--single .pdp-hero-bottle {
+  mask-image:
+    linear-gradient(90deg, transparent, #000 14% 86%, transparent),
+    linear-gradient(0deg, transparent, #000 9%);
+  mask-composite: intersect;
+}
+@media (min-width: 901px) {
+  html body .pdp-hero--single .pdp-hero-bottle {
+    width: min(94%, 46rem);
+    justify-self: center;
+  }
+  /* The small bottle is tall and narrow: show all of it. */
+  html body .pdp-hero--single .pdp-hero-bottle[data-size="20ml"] {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    aspect-ratio: 4 / 4.6;
+  }
+  html body .pdp-hero--single .pdp-hero-bottle img {
+    object-position: 50% 55%;
+  }
+}
+@media (max-width: 900px) {
+  html body .pdp-hero.pdp-hero--single {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  html body .pdp-hero--single .pdp-hero-bottle {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: clamp(20rem, 52svh, 38rem);
+    margin: 0;
+    aspect-ratio: auto;
+    mask-image: linear-gradient(0deg, transparent, #000 14%);
+  }
+  html body .pdp-hero--single .pdp-hero-bottle img {
+    object-position: 50% 48%;
+  }
+  html body .pdp-hero--single .pdp-hero-copy {
+    grid-area: 2 / 1;
+    padding: 0.5rem var(--cine-pad) 2.5rem;
+  }
+  html body .pdp-hero--single .pdp-back {
+    margin-bottom: 0.75rem;
+  }
+}
+
+/* Below the hero every section keeps to the same two sides: the heading on the
+   clear ground, what you can act on over the glass. */
+@media (min-width: 1024px) {
+  html:has(.product-page) body::after {
+    left: 54%;
+  }
+  html body .product-page :is(.pdp-faq, .pdp-reviews, .pdp-close) {
+    display: grid;
+    grid-template-columns: 54fr 46fr;
+    place-content: normal;
+    align-items: start;
+    gap: 0;
+    max-width: none;
+    margin: 0;
+    padding-inline: 0;
+    text-align: left;
+  }
+  html body .product-page :is(.pdp-faq, .pdp-reviews, .pdp-close) > * {
+    grid-column: 2;
+    margin-inline: clamp(1.5rem, 3vw, 3.5rem) var(--cine-pad);
+  }
+  html
+    body
+    .product-page
+    :is(.pdp-faq > h2, .pdp-reviews > .pdp-reviews-head, .pdp-close > p) {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    margin-inline: var(--cine-pad) 3rem;
+  }
+  html body .product-page .pdp-close {
+    align-items: center;
+  }
+  html body .product-page .pdp-close > p {
+    max-width: 11em;
+  }
+  html body .product-page .pdp-close > a {
+    justify-self: start;
+  }
+  html body .product-page .pdp-reviews > :nth-child(2) {
+    margin-top: 0;
+  }
+}
+
+/* The gift sets: the picture on the glass side, the words on the clear one. */
+html body .pdp-hero:not(.pdp-hero--single) .pdp-hero-media {
+  animation: none;
+}
+html body .pdp-hero:not(.pdp-hero--single) .pdp-hero-media img {
+  object-position: 50% 74%;
+}
+html body .pdp-hero:not(.pdp-hero--single) .pdp-hero-veil {
+  display: none;
+}
+@media (min-width: 901px) {
+  html body .pdp-hero:not(.pdp-hero--single) {
+    min-height: clamp(34rem, calc(100svh - var(--chrome-h)), 58rem);
+    align-items: center;
+  }
+  html body .pdp-hero:not(.pdp-hero--single) .pdp-hero-media {
+    left: 42%;
+    mask-image: linear-gradient(90deg, transparent, #000 12%);
+  }
+  html body .pdp-hero:not(.pdp-hero--single) .pdp-hero-copy {
+    width: 42%;
+  }
+  html body .pdp-hero:not(.pdp-hero--single) .pdp-name {
+    font-size: clamp(2.6rem, 4.6vw, 5rem);
+  }
+}
+@media (max-width: 900px) {
+  html body .pdp-hero:not(.pdp-hero--single) {
+    min-height: 0;
+  }
+  html body .pdp-hero:not(.pdp-hero--single) .pdp-hero-media {
+    position: relative;
+    aspect-ratio: 1;
+    mask-image: linear-gradient(0deg, transparent, #000 14%);
+  }
+}
+
+/* The gallery is framed like a pane: a lit left edge and a hairline. */
+html body .pdp-gallery {
+  border: 1px solid rgb(255 255 255 / 0.14);
+  box-shadow: 0 2rem 4.5rem rgb(0 0 0 / 0.35);
+}
+
+/* Switching size opens the new photograph rib by rib. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-swapped] img {
+    animation: rib-open 0.75s cubic-bezier(0.22, 0.7, 0.2, 1);
+  }
+}
+@keyframes rib-open {
+  0% {
+    --rib-open: 0;
+  }
+  0%,
+  99% {
+    mask-image: repeating-linear-gradient(
+      90deg,
+      #000 0 calc(var(--rib) * var(--rib-open)),
+      transparent 0 var(--rib)
+    );
+  }
+  99%,
+  100% {
+    --rib-open: 1;
+  }
+}
+
+/* ---------- Our Approach ---------- */
+
+html body .approach-page {
+  --ap-ink: #f3f0ea;
+  --ap-muted: #c6c1b8;
+  --ap-edge: rgb(255 255 255 / 0.15);
+  --ap-paper: #f3f0ea;
+  color: var(--ap-ink);
+}
+html body .approach-page .ap-hero {
+  background: none;
+}
+html body .approach-page .ap-hero-img {
+  border-color: rgb(255 255 255 / 0.2);
+  padding: 0;
+  background: none;
+  box-shadow: 0 2rem 5rem rgb(0 0 0 / 0.45);
+}
+html body .approach-page :is(.ap-cta, .ap-hero .ap-cta) {
+  background: #f3f0ea;
+  color: #14110f;
+}
+html body .approach-page .ap-cta:hover {
+  background: #d9d3c8;
+}
+html body .approach-page .ap-card-media {
+  aspect-ratio: 4 / 5;
+  background: #161a18;
+}
+html body .approach-page .ap-card h3 {
+  color: var(--ap-ink);
+}
+
+/* ---------- Account forms ---------- */
+
+html body .auth-panel .btn-gold {
+  border-color: #f3f0ea;
+  background: #f3f0ea;
+  color: #14110f;
+}
+html body .auth-panel .btn-gold:hover:not(:disabled) {
+  background: #d9d3c8;
+}
+html body .auth-aside {
+  border: 1px solid rgb(255 255 255 / 0.14);
+}
+
+/* ---------- Shop ---------- */
+
+html body .shop-page .shop-hero {
+  background: none;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --rib: 24px;
+    --ribs: repeating-linear-gradient(
+      90deg,
+      rgb(255 255 255 / 0.1) 0 1px,
+      rgb(255 255 255 / 0.035) 3px,
+      transparent 8px,
+      rgb(0 0 0 / 0.1) 17px,
+      rgb(0 0 0 / 0.02) 21px,
+      rgb(255 255 255 / 0.1) var(--rib)
+    );
+  }
+  /* Text runs the full width here, so the sheet has no hard edge to cross it:
+     the ribs come up toward the right. */
+  html:not(:has(.admin-shell)) body::after {
+    left: 0;
+    background: var(--ribs);
+    mask-image: linear-gradient(90deg, transparent 35%, #000 88%);
+  }
+  /* The foot of the film, where the words are, turns to glass. */
+  .scent-film-veil::after {
+    content: "";
+    position: absolute;
+    inset: 38% 0 0;
+    background: var(--ribs);
+    mask-image: linear-gradient(180deg, transparent, #000 45%);
+  }
+}
+
+@media (forced-colors: active) {
+  html body::before,
+  html body::after {
+    display: none;
+  }
+}
+
+/* ---------- Finishing ---------- */
+
+/* Heavenly's photograph is pale: it needs light around it, or its soft edge
+   reads as a blurred box on the dark page. */
+@media (min-width: 901px) {
+  html body .pdp-hero.pdp-hero--single[data-fragrance="heavenly"] {
+    background: linear-gradient(
+      90deg,
+      transparent 30%,
+      rgb(150 112 112 / 0.55) 46%,
+      #dcb4ac 58%,
+      #eccabb 76%,
+      #dfb3a6
+    );
+  }
+  html body .pdp-hero--single[data-fragrance="heavenly"]::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    inset: 0 0 0 76%;
+    background: var(--ribs);
+    pointer-events: none;
+  }
+  html body .shop-page #pack-of-4 .product-visual img {
+    object-position: 50% 67%;
+  }
+}
+html body .auth-panel {
+  border-radius: 0;
+}
+html body .auth-panel .btn-gold {
+  width: 100%;
+}
+
+/* The homepage closes the way it opens: words on the clear side, the set of
+   four on the glass side. */
+html body .house-close {
+  min-height: 0;
+  grid-template-columns: 58fr 42fr;
+  padding: 0;
+  text-align: left;
+}
+html body .house-close-media {
+  position: relative;
+  grid-area: 1 / 2;
+  inset: auto;
+  width: 100%;
+  height: clamp(30rem, 82svh, 46rem);
+  aspect-ratio: auto;
+}
+html body .house-close-media::after {
+  display: none;
+}
+html body .house-close-media img {
+  object-position: 50% 66%;
+}
+html body .house-close-copy {
+  grid-area: 1 / 1;
+  align-items: flex-start;
+  width: 100%;
+  padding-inline: clamp(1.25rem, 7vw, 8rem);
+}
+html body .house-close-copy h2 {
+  max-width: 9em;
+  font-size: clamp(2.6rem, 5.4vw, 5.4rem);
+  line-height: 1;
+}
+@media (max-width: 900px) {
+  html body .house-close {
+    grid-template-columns: 1fr;
+  }
+  html body .house-close-media {
+    grid-area: 1 / 1;
+    height: clamp(20rem, 56svh, 34rem);
+    mask-image: linear-gradient(0deg, transparent, #000 14%);
+  }
+  html body .house-close-copy {
+    grid-area: 2 / 1;
+    padding-block: 1.5rem 4rem;
+  }
+}
+
+/* Offer tiles: the glass photographs are dark, so they sit on the tile as they
+   are instead of being multiplied into it. */
+html body .house-entry-shot {
+  mix-blend-mode: normal;
+}
+html body .house-entry-card .house-entry-shot img {
+  object-position: 50% 62%;
+}
