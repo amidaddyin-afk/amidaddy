@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { after } from "next/server";
 import { ViewTransition } from "react";
 import ProductCard from "@/components/ProductCard";
 import { listCatalogProducts } from "@/lib/catalog";
+import { releaseExpiredStock } from "@/lib/orders";
 import ShopHero from "@/components/shop/ShopHero";
 import ShopSection from "@/components/shop/ShopSection";
 import ComboBuilder from "@/components/shop/ComboBuilder";
@@ -55,6 +57,7 @@ export default async function ShopPage({
     sort: (value("sort") ?? "newest") as
       "newest" | "price_asc" | "price_desc" | "name",
   };
+  after(() => releaseExpiredStock());
   const { products, total } = await listCatalogProducts(query);
   const hasSize = (
     product: (typeof products)[number],

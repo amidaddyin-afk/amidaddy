@@ -338,6 +338,11 @@ function OrderActions({
         <form action={refundAction} className="admin-form">
           <input type="hidden" name="orderId" value={order.id} />
           <input
+            type="hidden"
+            name="refundedPaise"
+            value={order.refundedPaise}
+          />
+          <input
             name="amountRupees"
             type="number"
             min="1"

@@ -16,6 +16,12 @@ import {
 } from "@/lib/commerce";
 import { db, transaction } from "@/lib/db";
 import { includedGstPaise } from "@/lib/money";
+import {
+  isTimeout,
+  RAZORPAY_TIMEOUT_MS,
+  refundIdempotencyKey,
+  STOCK_HOLD_MINUTES,
+} from "@/lib/razorpay";
 import { revalidateStorefront } from "@/lib/revalidate-storefront";
 import { recordLeadCheckoutStarted, recordLeadOrderPaid } from "@/lib/leads";
 import { escapeHtml } from "@/lib/html";
@@ -208,13 +214,53 @@ async function mapOrder(
   };
 }
 
+/** Take an expired order's bottles again, all of them or none. */
+async function reclaimExpiredReservation(
+  client: PoolClient,
+  order: Record<string, unknown>,
+) {
+  const { rows } = await client.query(
+    "select oi.quantity,pv.id variant_id,pv.product_id,pv.stock,pv.reserved from public.order_items oi join public.product_variants pv on pv.id=oi.variant_id where oi.order_id=$1 order by pv.id for update of pv",
+    [order.id],
+  );
+  const { rows: items } = await client.query(
+    "select count(*)::int total from public.order_items where order_id=$1",
+    [order.id],
+  );
+  if (
+    !rows.length ||
+    rows.length !== Number(items[0].total) ||
+    rows.some(
+      (row) => Number(row.stock) - Number(row.reserved) < Number(row.quantity),
+    )
+  )
+    return false;
+  for (const row of rows) {
+    await client.query(
+      "update public.product_variants set reserved=reserved+$2,updated_at=now() where id=$1",
+      [row.variant_id, row.quantity],
+    );
+    await client.query(
+      "insert into public.inventory_movements(product_id,type,quantity,reason) values($1,'RESERVATION',$2,$3)",
+      [row.product_id, row.quantity, `late payment for ${order.id}`],
+    );
+  }
+  // Expiry also gave the coupon use back.
+  if (order.coupon_code)
+    await client.query(
+      "insert into public.coupon_redemptions(coupon_id,order_id,customer_id,email,amount_paise) select c.id,o.id,o.customer_id,o.email,o.discount_paise from public.orders o join public.coupons c on upper(c.code)=upper(o.coupon_code) where o.id=$1 and not exists(select 1 from public.coupon_redemptions r where r.order_id=o.id)",
+      [order.id],
+    );
+  return true;
+}
+
 async function releaseReservations(
   client: PoolClient,
   orderId: string,
   movement: "RELEASE" | "SALE",
 ) {
   const { rows } = await client.query(
-    "select oi.variant_id, oi.quantity, pv.product_id from public.order_items oi join public.product_variants pv on pv.id=oi.variant_id where oi.order_id=$1",
+    "select oi.variant_id, oi.quantity, pv.product_id from public.order_items oi join public.product_variants pv on pv.id=oi.variant_id where oi.order_id=$1 order by oi.variant_id",
     [orderId],
   );
   for (const row of rows) {
@@ -271,7 +317,7 @@ async function calculateCheckoutPricing(
   if (!variantIds.every((id) => /^[0-9a-f-]{36}$/i.test(id)))
     throw new Error("The catalog is not synchronized with inventory yet.");
   const { rows: variants } = await client.query(
-    `select pv.*,p.id product_id,p.slug,p.name product_name,p.gst_rate,p.pack_size,p.active product_active,p.deleted_at from public.product_variants pv join public.products p on p.id=pv.product_id where pv.id=any($1::uuid[])${lockRows ? " for update" : ""}`,
+    `select pv.*,p.id product_id,p.slug,p.name product_name,p.gst_rate,p.pack_size,p.active product_active,p.deleted_at from public.product_variants pv join public.products p on p.id=pv.product_id where pv.id=any($1::uuid[]) order by pv.id${lockRows ? " for update" : ""}`,
     [variantIds],
   );
   if (variants.length !== variantIds.length)
@@ -437,7 +483,7 @@ export async function createPendingOrder(input: CheckoutInput) {
       taxPaise,
       totalPaise,
     } = pricing;
-    const expiresAt = new Date(Date.now() + 20 * 60 * 1000);
+    const expiresAt = new Date(Date.now() + STOCK_HOLD_MINUTES * 60 * 1000);
     await client.query(
       "insert into public.orders(id,customer_id,email,customer_name,phone,address,city,state,postal_code,country,subtotal_paise,discount_paise,shipping_paise,tax_paise,total_paise,status,payment_status,coupon_code,expires_at) values($1,$2,$3,$4,$5,$6,$7,$8,$9,'IN',$10,$11,$12,$13,$14,'PAYMENT_PENDING','UNPAID',$15,$16)",
       [
@@ -552,8 +598,27 @@ export async function markOrderPaid(
       [orderId],
     );
     const order = rows[0];
-    if (!order || order.payment_status === "PAID") return false;
-    if (order.status !== "PAYMENT_PENDING") return false;
+    if (!order || !["UNPAID", "FAILED"].includes(order.payment_status))
+      return false;
+    if (order.status !== "PAYMENT_PENDING") {
+      // The money arrived after the hold ended. Confirm the order if the
+      // bottles are still there; otherwise keep the payment on record so it
+      // can be refunded, instead of losing track of it.
+      const reclaimed =
+        order.status === "EXPIRED" &&
+        (await reclaimExpiredReservation(client, order));
+      if (!reclaimed) {
+        await client.query(
+          "update public.orders set payment_status='PAID',payment_order_id=coalesce($2,payment_order_id),payment_id=coalesce($3,payment_id),updated_at=now() where id=$1",
+          [orderId, paymentOrderId ?? null, paymentId ?? null],
+        );
+        await appendAuditEvent(client, null, "order.paid_needs_refund", {
+          orderId,
+          status: order.status,
+        });
+        return "needs-refund" as const;
+      }
+    }
     await releaseReservations(client, orderId, "SALE");
     await client.query(
       "update public.orders set status='CONFIRMED',payment_status='PAID',payment_order_id=coalesce($2,payment_order_id),payment_id=coalesce($3,payment_id),expires_at=null,updated_at=now() where id=$1",
@@ -561,6 +626,11 @@ export async function markOrderPaid(
     );
     return true;
   });
+  if (changed === "needs-refund") {
+    console.error("[orders] paid after closing, refund needed:", orderId);
+    await notifyRefundNeeded(orderId);
+    return;
+  }
   if (changed) {
     // A sale decremented stock. The storefront pages are cached, so refresh
     // them or a sold-out variant keeps showing as available until the window
@@ -634,22 +704,37 @@ export async function getCustomerOrder(orderId: string, customerId: string) {
   return rows[0] ? mapOrder(rows[0]) : undefined;
 }
 
-async function razorpayRefund(paymentId: string, amountPaise: number) {
+async function razorpayRefund(
+  order: Pick<OrderRecord, "id" | "refundedPaise"> & { paymentId: string },
+  amountPaise: number,
+) {
   const keyId = process.env.RAZORPAY_KEY_ID;
   const secret = process.env.RAZORPAY_KEY_SECRET;
   if (!keyId || !secret)
     throw new Error("Razorpay refunds are not configured.");
   const response = await fetch(
-    `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refund`,
+    `https://api.razorpay.com/v1/payments/${encodeURIComponent(order.paymentId)}/refund`,
     {
       method: "POST",
       headers: {
         Authorization: `Basic ${Buffer.from(`${keyId}:${secret}`).toString("base64")}`,
         "Content-Type": "application/json",
+        "X-Refund-Idempotency": refundIdempotencyKey(
+          order.id,
+          order.refundedPaise,
+          amountPaise,
+        ),
       },
       body: JSON.stringify({ amount: amountPaise, speed: "normal" }),
+      signal: AbortSignal.timeout(RAZORPAY_TIMEOUT_MS),
     },
-  );
+  ).catch((error) => {
+    if (isTimeout(error))
+      throw new Error(
+        "Razorpay did not answer in time. Try the same refund again: it cannot be paid twice.",
+      );
+    throw error;
+  });
   const body = (await response.json()) as {
     id?: string;
     error?: { description?: string };
@@ -679,7 +764,7 @@ export async function cancelOrder(
         "Payment details are still synchronizing. Please try again shortly.",
       );
     refundId = await razorpayRefund(
-      order.paymentId,
+      { ...order, paymentId: order.paymentId },
       refundablePaise(order.totalPaise, order.refundedPaise),
     );
   }
@@ -731,19 +816,32 @@ export async function issueRefund(
   amountPaise: number,
   reason: string,
   actorId: string,
+  /** What had been refunded when the admin filled in the form. */
+  seenRefundedPaise: number,
 ) {
   const order = await getOrder(orderId);
   if (!order?.paymentId || order.paymentStatus === "UNPAID")
     throw new Error("This order has no refundable payment.");
+  // The same form sent twice: the first one went through already.
+  if (order.refundedPaise !== seenRefundedPaise)
+    throw new Error(
+      "A refund was already recorded for this order. Reload the page to see it before refunding more.",
+    );
   const refundable = refundablePaise(order.totalPaise, order.refundedPaise);
   if (amountPaise < 100 || amountPaise > refundable)
     throw new Error("Refund amount exceeds the refundable balance.");
-  const refundId = await razorpayRefund(order.paymentId, amountPaise);
-  await transaction(async (client) => {
-    await client.query(
-      "insert into public.refunds(order_id,payment_refund_id,amount_paise,reason,status,requested_by,processed_at) values($1,$2,$3,$4,'PROCESSED',$5,now())",
+  const refundId = await razorpayRefund(
+    { ...order, paymentId: order.paymentId },
+    amountPaise,
+  );
+  const recorded = await transaction(async (client) => {
+    // Razorpay answers a repeated request with the original refund, so its id
+    // may already be here.
+    const inserted = await client.query(
+      "insert into public.refunds(order_id,payment_refund_id,amount_paise,reason,status,requested_by,processed_at) values($1,$2,$3,$4,'PROCESSED',$5,now()) on conflict(payment_refund_id) do nothing",
       [orderId, refundId, amountPaise, reason, actorId],
     );
+    if (!inserted.rowCount) return false;
     await client.query(
       'update public.orders set payment_status=$2::public."PaymentStatus",updated_at=now() where id=$1',
       [orderId, amountPaise === refundable ? "REFUNDED" : "PARTIALLY_REFUNDED"],
@@ -752,8 +850,9 @@ export async function issueRefund(
       orderId,
       amountPaise,
     });
+    return true;
   });
-  await sendOrderEmail(orderId, "order-refunded");
+  if (recorded) await sendOrderEmail(orderId, "order-refunded");
 }
 
 export async function updateOrderFulfillment(
@@ -807,22 +906,47 @@ export async function updateOrderFulfillment(
 }
 
 export async function expirePendingOrders() {
-  return transaction(async (client) => {
-    const { rows } = await client.query(
-      "select id from public.orders where status='PAYMENT_PENDING' and expires_at<now() for update skip locked",
-    );
-    for (const row of rows) {
-      await releaseReservations(client, String(row.id), "RELEASE");
+  const { rows: due } = await db().query(
+    "select id from public.orders where status='PAYMENT_PENDING' and expires_at<now() order by expires_at limit 50",
+  );
+  let expired = 0;
+  // One short transaction per order: this now runs while people shop, so it
+  // must not hold many bottles locked at once.
+  for (const { id } of due)
+    expired += await transaction(async (client) => {
+      const { rows } = await client.query(
+        "select id from public.orders where id=$1 and status='PAYMENT_PENDING' and expires_at<now() for update skip locked",
+        [id],
+      );
+      if (!rows.length) return 0;
+      await releaseReservations(client, String(id), "RELEASE");
       await client.query(
         "delete from public.coupon_redemptions where order_id=$1",
-        [row.id],
+        [id],
       );
       await client.query(
         "update public.orders set status='EXPIRED',payment_status='FAILED',updated_at=now() where id=$1",
-        [row.id],
+        [id],
       );
-    }
-    return rows.length;
+      return 1;
+    });
+  return expired;
+}
+
+let lastRelease = 0;
+
+/**
+ * Give back bottles held by checkouts nobody paid for. The daily cron alone
+ * kept them unavailable for up to a day, so shop visits and checkouts run this
+ * too. Never throws: it must not break the page or order it runs beside.
+ */
+export async function releaseExpiredStock(options?: { force?: boolean }) {
+  if (process.env.NEXT_PHASE === "phase-production-build") return 0;
+  if (!options?.force && Date.now() - lastRelease < 60_000) return 0;
+  lastRelease = Date.now();
+  return expirePendingOrders().catch((error) => {
+    console.error("[orders] releasing expired stock failed:", error);
+    return 0;
   });
 }
 
@@ -863,6 +987,24 @@ export async function markRefundProcessed(paymentRefundId: string) {
       ],
     );
   });
+}
+
+/** Tell the store, not the customer: someone has to decide on the refund. */
+async function notifyRefundNeeded(orderId: string) {
+  const to = process.env.ORDER_NOTIFICATION_EMAIL;
+  if (!to) return;
+  await sendMail({
+    to,
+    template: "order-needs-refund",
+    orderId,
+    idempotencyKey: `${orderId}-order-needs-refund`,
+    subject: `Refund needed · ${orderId}`,
+    html: brandedEmailHtml(
+      `<p>Order ${escapeHtml(orderId)} was paid after it had closed, and could not be confirmed.</p><p>Open the order in the admin page and refund it.</p>`,
+    ),
+  }).catch((error) =>
+    console.error("[orders] refund notice failed:", orderId, error),
+  );
 }
 
 export async function sendOrderEmail(orderId: string, template: string) {

@@ -44,6 +44,22 @@ export function track(event: string, params: Params = {}) {
   const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void })
     .gtag;
   if (gtag) gtag("event", event, stripPii(params));
+  else if (held.length < 20)
+    held.push({ event, params: stripPii(params), path: location.pathname });
+}
+
+/**
+ * Events fired before GA4 was ready. A page reports what it shows as it mounts,
+ * which is before the loader has run, so someone arriving straight on a product
+ * (every link from social media) never counted as viewing it. Kept in memory
+ * only: without consent GA4 never starts and these are never sent.
+ */
+const held: Array<{ event: string; params: Params; path: string }> = [];
+
+/** Send the held events for the page being viewed; earlier pages are dropped. */
+export function flushHeldEvents() {
+  for (const { event, params, path } of held.splice(0))
+    if (path === location.pathname) track(event, params);
 }
 
 // ---- first-party sink (/api/track) ----------------------------------------

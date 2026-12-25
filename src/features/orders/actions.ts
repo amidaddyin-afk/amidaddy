@@ -118,6 +118,7 @@ export async function refundOrderAction(
     .object({
       orderId: z.string().min(8),
       amountRupees: z.coerce.number().positive().max(10_000_000),
+      refundedPaise: z.coerce.number().int().nonnegative(),
       reason: z.string().trim().min(3).max(300),
     })
     .safeParse(Object.fromEntries(formData));
@@ -129,6 +130,7 @@ export async function refundOrderAction(
       Math.round(parsed.data.amountRupees * 100),
       parsed.data.reason,
       user.id,
+      parsed.data.refundedPaise,
     );
     revalidatePath("/admin");
     return { message: "Refund submitted successfully." };
