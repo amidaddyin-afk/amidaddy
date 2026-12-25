@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { publicErrorMessage } from "@/lib/public-error";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
-import { quoteCheckout } from "@/lib/orders";
+import { quoteCheckout, releaseExpiredStock } from "@/lib/orders";
 import { takeRequestLimit } from "@/lib/request-rate-limit";
 
 const quoteSchema = z.object({
@@ -41,7 +41,10 @@ export async function POST(request: NextRequest) {
         },
         { status: 400 },
       );
-    const current = await getCurrentUser();
+    const [current] = await Promise.all([
+      getCurrentUser(),
+      releaseExpiredStock({ force: true }),
+    ]);
     const email =
       current?.user.email_confirmed_at && current.user.email
         ? current.user.email

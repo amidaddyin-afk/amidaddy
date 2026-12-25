@@ -8,7 +8,10 @@ import {
   cancelOrder,
   createPendingOrder,
   recordPaymentOrder,
+  releaseExpiredStock,
 } from "@/lib/orders";
+import { isTimeout, RAZORPAY_TIMEOUT_MS } from "@/lib/razorpay";
+import { revalidateStorefront } from "@/lib/revalidate-storefront";
 
 const checkoutSchema = z.object({
   customer: z.object({
@@ -54,10 +57,14 @@ export async function POST(request: NextRequest) {
     // Independent round trips, run side by side: the rate-limit write and the
     // session lookup each cost a trip to the database region. The session is
     // only used once the limit allows the request.
-    const [allowed, current] = await Promise.all([
+    const [allowed, current, released] = await Promise.all([
       takeRequestLimit("checkout", 10, 10 * 60),
       getCurrentUser().catch(() => null),
+      // Bottles held by unpaid checkouts go back on sale before this order
+      // checks what is available.
+      releaseExpiredStock({ force: true }),
     ]);
+    if (released) revalidateStorefront();
     if (!allowed)
       return NextResponse.json(
         { error: "Too many checkout attempts. Please try again shortly." },
@@ -99,7 +106,7 @@ export async function POST(request: NextRequest) {
         { status: 503 },
       );
     }
-    const razorpayResponse = await fetch("https://api.razorpay.com/v1/orders", {
+    const razorpayRequest = await fetch("https://api.razorpay.com/v1/orders", {
       method: "POST",
       headers: {
         Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`,
@@ -111,14 +118,30 @@ export async function POST(request: NextRequest) {
         receipt: applicationOrderId,
         notes: { amidaddy_order_id: applicationOrderId },
       }),
-    });
-    const razorpayOrder = (await razorpayResponse.json()) as {
-      id?: string;
-      amount?: number;
-      currency?: string;
-      error?: { description?: string };
-    };
-    if (!razorpayResponse.ok || !razorpayOrder.id) {
+      signal: AbortSignal.timeout(RAZORPAY_TIMEOUT_MS),
+    })
+      .then(async (response) => ({
+        ok: response.ok,
+        order: (await response.json()) as {
+          id?: string;
+          error?: { description?: string };
+        },
+      }))
+      .catch((error: unknown) => ({ error }));
+    if ("error" in razorpayRequest) {
+      // No answer: give the bottles back now rather than when the hold ends.
+      console.error("[checkout] Razorpay unreachable:", razorpayRequest.error);
+      await cancelOrder(applicationOrderId, "Payment provider did not answer.");
+      return NextResponse.json(
+        {
+          error:
+            "The payment service is not responding. You have not been charged. Please try again.",
+        },
+        { status: isTimeout(razorpayRequest.error) ? 504 : 502 },
+      );
+    }
+    const razorpayOrder = razorpayRequest.order;
+    if (!razorpayRequest.ok || !razorpayOrder.id) {
       await cancelOrder(applicationOrderId, "Payment order creation failed.");
       return NextResponse.json(
         {

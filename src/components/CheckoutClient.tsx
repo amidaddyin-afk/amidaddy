@@ -7,6 +7,7 @@ import { ArrowLeft, LockKeyhole, ShoppingBag, Sparkles } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { formatInr } from "@/lib/money";
 import { analytics, toItem } from "@/lib/analytics";
+import { PAYMENT_SHEET_SECONDS } from "@/lib/razorpay";
 import { loadRazorpayCheckout } from "@/lib/razorpay-loader";
 
 type CheckoutQuote = {
@@ -170,6 +171,7 @@ export default function CheckoutClient() {
         name: "Amidaddy",
         description: "Signature fragrance order",
         order_id: data.razorpayOrderId,
+        timeout: PAYMENT_SHEET_SECONDS,
         prefill: {
           name: data.customer.name,
           email: data.customer.email,
