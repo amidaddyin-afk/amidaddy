@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRef } from "react";
 import {
-  motion,
+  m,
   useScroll,
   useTransform,
   type MotionStyle,
@@ -138,16 +138,16 @@ export default function ScentFilm({
     >
       <div className="scent-film-stage">
         <GlassFilm />
-        <motion.p
+        <m.p
           className="scent-film-word"
           aria-hidden="true"
           style={animate ? { x: wordX } : undefined}
         >
           {product.name}
-        </motion.p>
+        </m.p>
 
         <div className="scent-film-picture">
-          <motion.div
+          <m.div
             className="scent-film-zoom"
             style={animate ? { scale: pictureScale } : undefined}
           >
@@ -158,17 +158,17 @@ export default function ScentFilm({
               progress={scrollYProgress}
               alt={`${product.name} campaign film`}
             />
-          </motion.div>
+          </m.div>
         </div>
         <div className="scent-film-veil" aria-hidden="true" />
 
-        <motion.div
+        <m.div
           className="scent-beat scent-beat--opening"
           style={animate ? { opacity: openingOpacity, y: openingY } : undefined}
         >
           <h2>{product.mood}.</h2>
           <p>Scroll to play the film.</p>
-        </motion.div>
+        </m.div>
 
         {TIERS.map((tier, index) => (
           <NoteBeat
@@ -184,11 +184,11 @@ export default function ScentFilm({
           />
         ))}
 
-        <motion.div
+        <m.div
           className="scent-beat scent-beat--closing"
           style={animate ? { opacity: closingOpacity } : undefined}
         >
-          <motion.div
+          <m.div
             className="scent-finale"
             aria-hidden="true"
             style={
@@ -206,16 +206,16 @@ export default function ScentFilm({
                 alt=""
                 width={1100}
                 height={960}
-                sizes="(max-width: 900px) 60vw, 30vw"
+                sizes="(max-width: 900px) 70vw, 40vw"
               />
             ))}
-          </motion.div>
-          <motion.span
+          </m.div>
+          <m.span
             className="scent-finale-glow"
             aria-hidden="true"
             style={animate ? { opacity: glow } : undefined}
           />
-          <motion.div
+          <m.div
             className="scent-beat-copy"
             style={
               animate
@@ -233,8 +233,8 @@ export default function ScentFilm({
                 Choose your size
               </a>
             </div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
 
         <div className="scent-film-controls">
           <a href="#bottle">Skip to the bottle</a>
@@ -246,7 +246,7 @@ export default function ScentFilm({
             {reduce ? "Animation off" : "Turn animation off"}
           </button>
         </div>
-        <motion.span
+        <m.span
           className="scent-film-progress"
           aria-hidden="true"
           style={{ scaleX: scrollYProgress }}
@@ -290,12 +290,12 @@ function NoteBeat({
   );
 
   return (
-    <motion.article
+    <m.article
       className="scent-beat scent-beat--notes"
       data-side={index % 2 ? "left" : "right"}
       style={animate ? { opacity } : undefined}
     >
-      <motion.div
+      <m.div
         className="scent-cutout"
         aria-hidden="true"
         style={animate ? { y: nearY, rotate: nearRotate } : undefined}
@@ -307,8 +307,8 @@ function NoteBeat({
           height={960}
           sizes="(max-width: 900px) 70vw, 40vw"
         />
-      </motion.div>
-      <motion.div
+      </m.div>
+      <m.div
         className="scent-beat-copy"
         style={animate ? { y: copyY } : undefined}
       >
@@ -321,7 +321,7 @@ function NoteBeat({
           ))}
         </ul>
         {caption && <p>{caption}</p>}
-      </motion.div>
-    </motion.article>
+      </m.div>
+    </m.article>
   );
 }

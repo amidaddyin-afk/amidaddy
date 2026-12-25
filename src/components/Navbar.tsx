@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { Menu, Search, ShoppingBag, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
@@ -111,7 +111,7 @@ export default function Navbar() {
       </header>
       <AnimatePresence>
         {open && (
-          <motion.div
+          <m.div
             key="menu-scrim"
             className="mobile-menu-scrim"
             aria-hidden="true"
@@ -123,7 +123,7 @@ export default function Navbar() {
           />
         )}
         {open && (
-          <motion.div
+          <m.div
             key="menu"
             className="mobile-menu"
             role="dialog"
@@ -155,10 +155,10 @@ export default function Navbar() {
               ))}
             </nav>
             <p>Presence, before words.</p>
-          </motion.div>
+          </m.div>
         )}
         {searchOpen && (
-          <motion.div
+          <m.div
             key="search"
             className="search-overlay"
             role="dialog"
@@ -189,7 +189,7 @@ export default function Navbar() {
                 </button>
               </div>
             </form>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </>

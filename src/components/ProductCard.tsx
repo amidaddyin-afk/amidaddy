@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, ViewTransition } from "react";
 import {
-  motion,
+  m,
   useMotionValue,
   useReducedMotion,
   useSpring,
@@ -113,7 +113,7 @@ export default function ProductCard({
     window.setTimeout(() => setAdded(false), 1600);
   };
   return (
-    <motion.article
+    <m.article
       ref={cardRef}
       initial={reduceMotion ? false : { opacity: 0, y: entranceTravel }}
       whileInView={{ opacity: 1, y: 0 }}
@@ -253,6 +253,6 @@ export default function ProductCard({
           </button>
         </div>
       </div>
-    </motion.article>
+    </m.article>
   );
 }

@@ -6,10 +6,11 @@ import {
   startTransition,
   useActionState,
   useEffect,
+  useRef,
   useState,
   type FormEvent,
 } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { useNearView } from "@/lib/use-near-view";
 import {
   submitReviewAction,
   type ReviewActionState,
@@ -30,6 +31,8 @@ export default function ReviewForm({
   // re-checks the session; this only decides which prompt to show.
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [verified, setVerified] = useState(true);
+  const promptRef = useRef<HTMLDivElement>(null);
+  const near = useNearView(promptRef);
   const [open, setOpen] = useState(false);
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
@@ -46,16 +49,19 @@ export default function ReviewForm({
   );
 
   useEffect(() => {
+    if (!near) return;
     // createClient throws when Supabase env vars are missing; inside the
     // promise chain that lands in .catch like any other failure.
-    Promise.resolve()
-      .then(() => createClient().auth.getSession())
+    // Imported here, once the reviews are close, so the auth library stays out
+    // of the product page's first load.
+    import("@/lib/supabase/client")
+      .then(({ createClient }) => createClient().auth.getSession())
       .then(({ data }) => {
         setSignedIn(Boolean(data.session));
         setVerified(Boolean(data.session?.user.email_confirmed_at));
       })
       .catch(() => setSignedIn(false));
-  }, []);
+  }, [near]);
 
   // Submitting through onSubmit keeps the text on a validation error: React
   // resets a form after its action runs, which would wipe the review.
@@ -65,7 +71,8 @@ export default function ReviewForm({
     startTransition(() => formAction(formData));
   }
 
-  if (signedIn === null) return <div className="pdp-review-cta" />;
+  if (signedIn === null)
+    return <div ref={promptRef} className="pdp-review-cta" />;
 
   if (!signedIn)
     return (

@@ -1,7 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import {
+  AnimatePresence,
+  LazyMotion,
+  m,
+  useReducedMotion,
+} from "framer-motion";
 import { Gift, Plus, Minus, Check } from "lucide-react";
 import Photo from "@/components/Photo";
 import { catalogCardImage } from "@/features/catalog/photo-order";
@@ -16,6 +21,10 @@ import {
   nextComboTier,
 } from "@/lib/commerce";
 import { EASE, DURATION, SPRING } from "@/lib/motion";
+
+/** Rows sliding to their new place needs more than the site-wide features. */
+const loadLayoutMotion = () =>
+  import("@/lib/motion-layout").then((module) => module.default);
 
 type Picked = { product: Product; qty: number };
 
@@ -195,60 +204,64 @@ export default function ComboBuilder({ products }: { products: Product[] }) {
             </p>
           ) : (
             <ul className="combo-basket-list">
-              <AnimatePresence initial={false} mode="popLayout">
-                {picked.map((row) => (
-                  <motion.li
-                    key={row.product.id}
-                    layout
-                    initial={reduceMotion ? false : { opacity: 0, x: 12 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 12 }}
-                    transition={
-                      reduceMotion
-                        ? { duration: 0 }
-                        : {
-                            layout: SPRING.soft,
-                            duration: DURATION.base,
-                            ease: EASE.premium,
-                          }
-                    }
-                  >
-                    <span className="combo-basket-thumb">
-                      <Photo
-                        src={catalogCardImage(row.product, COMBO_SIZE)}
-                        alt=""
-                        fill
-                        sizes="44px"
-                        className="object-cover"
-                      />
-                    </span>
-                    <span className="combo-basket-name">
-                      {row.product.name}
-                    </span>
-                    <span className="combo-basket-qty">
-                      <button
-                        type="button"
-                        onClick={() => remove(row.product.id)}
-                        aria-label={`Remove one ${row.product.name}`}
-                      >
-                        <Minus size={12} aria-hidden="true" />
-                      </button>
-                      <b>{row.qty}</b>
-                      <button
-                        type="button"
-                        onClick={() => add(row.product)}
-                        disabled={row.qty >= 10}
-                        aria-label={`Add one more ${row.product.name}`}
-                      >
-                        <Plus size={12} aria-hidden="true" />
-                      </button>
-                    </span>
-                    <span className="combo-basket-price">
-                      {formatInr(priceOf(row.product) * row.qty)}
-                    </span>
-                  </motion.li>
-                ))}
-              </AnimatePresence>
+              <LazyMotion features={loadLayoutMotion}>
+                <AnimatePresence initial={false} mode="popLayout">
+                  {picked.map((row) => (
+                    <m.li
+                      key={row.product.id}
+                      layout
+                      initial={reduceMotion ? false : { opacity: 0, x: 12 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={
+                        reduceMotion ? { opacity: 0 } : { opacity: 0, x: 12 }
+                      }
+                      transition={
+                        reduceMotion
+                          ? { duration: 0 }
+                          : {
+                              layout: SPRING.soft,
+                              duration: DURATION.base,
+                              ease: EASE.premium,
+                            }
+                      }
+                    >
+                      <span className="combo-basket-thumb">
+                        <Photo
+                          src={catalogCardImage(row.product, COMBO_SIZE)}
+                          alt=""
+                          fill
+                          sizes="44px"
+                          className="object-cover"
+                        />
+                      </span>
+                      <span className="combo-basket-name">
+                        {row.product.name}
+                      </span>
+                      <span className="combo-basket-qty">
+                        <button
+                          type="button"
+                          onClick={() => remove(row.product.id)}
+                          aria-label={`Remove one ${row.product.name}`}
+                        >
+                          <Minus size={12} aria-hidden="true" />
+                        </button>
+                        <b>{row.qty}</b>
+                        <button
+                          type="button"
+                          onClick={() => add(row.product)}
+                          disabled={row.qty >= 10}
+                          aria-label={`Add one more ${row.product.name}`}
+                        >
+                          <Plus size={12} aria-hidden="true" />
+                        </button>
+                      </span>
+                      <span className="combo-basket-price">
+                        {formatInr(priceOf(row.product) * row.qty)}
+                      </span>
+                    </m.li>
+                  ))}
+                </AnimatePresence>
+              </LazyMotion>
             </ul>
           )}
 

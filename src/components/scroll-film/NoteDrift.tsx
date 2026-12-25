@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { m, useScroll, useTransform } from "framer-motion";
 import { useJourneyMotion } from "@/components/journey/useJourneyMotion";
 
 /**
@@ -33,15 +33,16 @@ export default function NoteDrift({
   );
   return (
     <div ref={ref} className="note-drift" data-side={side} aria-hidden="true">
-      <motion.div style={animate ? { y, rotate } : undefined}>
+      <m.div style={animate ? { y, rotate } : undefined}>
         <Image
           src={`/fragrances/${slug}/notes/${tier}-cutout.webp`}
           alt=""
           width={1100}
           height={960}
-          sizes="(max-width: 900px) 60vw, 36vw"
+          // Same as in ScentFilm, so the page downloads each cut-out once.
+          sizes="(max-width: 900px) 70vw, 40vw"
         />
-      </motion.div>
+      </m.div>
     </div>
   );
 }

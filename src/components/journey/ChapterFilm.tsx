@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { MotionValue } from "framer-motion";
-import { hasPageLoaded, subscribeToPageLoad } from "@/lib/fragrance-film";
+import {
+  hasPageLoaded,
+  scrollFilmUrl,
+  subscribeToPageLoad,
+} from "@/lib/fragrance-film";
 import { useJourneyMotion } from "./useJourneyMotion";
 import { useScrubbedVideo } from "./useScrubbedVideo";
 
@@ -101,7 +105,7 @@ export default function ChapterFilm({
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          setSrc(`${basePath}/${id}-${variant}.mp4`);
+          setSrc(scrollFilmUrl(basePath, `${id}-${variant}.mp4`));
           observer.disconnect();
         }
       },
@@ -125,7 +129,7 @@ export default function ChapterFilm({
     enabled: !reduce && !!activeSrc && !failed,
   });
 
-  const poster = `${basePath}/${id}-${variant ?? "desktop"}.jpg`;
+  const poster = scrollFilmUrl(basePath, `${id}-${variant ?? "desktop"}.jpg`);
 
   return (
     <div ref={hostRef} className="chapter-film" aria-hidden="true">

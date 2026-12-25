@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { m, useScroll, useTransform } from "framer-motion";
 import Photo from "@/components/Photo";
 import { useJourneyMotion } from "@/components/journey/useJourneyMotion";
 
@@ -60,16 +60,16 @@ export default function ShopSection({
       aria-labelledby={`${id}-heading`}
     >
       <div className="shop-section-media" aria-hidden="true">
-        <motion.div
+        <m.div
           className="shop-section-media-inner"
           style={animate ? { y: mediaY, scale: mediaScale } : undefined}
         >
           <Photo src={backdrop} alt="" fill sizes="100vw" />
-        </motion.div>
+        </m.div>
         <div className="shop-section-veil" />
       </div>
 
-      <motion.div
+      <m.div
         className="shop-size-heading"
         initial={animate ? { opacity: 0, y: 28 } : false}
         whileInView={{ opacity: 1, y: 0 }}
@@ -84,7 +84,7 @@ export default function ShopSection({
           {title}
         </h2>
         <span>{count} options</span>
-      </motion.div>
+      </m.div>
       {children}
     </section>
   );
