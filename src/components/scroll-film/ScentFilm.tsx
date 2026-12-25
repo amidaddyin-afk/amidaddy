@@ -11,6 +11,7 @@ import {
 } from "framer-motion";
 import type { Product } from "@/lib/data";
 import ChapterFilm from "@/components/journey/ChapterFilm";
+import GlassFilm from "@/components/scroll-film/GlassFilm";
 import { setSkipAnimation } from "@/components/journey/motion-preference";
 import { useJourneyMotion } from "@/components/journey/useJourneyMotion";
 
@@ -136,6 +137,7 @@ export default function ScentFilm({
       aria-label={`The story of ${product.name}, played by scrolling`}
     >
       <div className="scent-film-stage">
+        <GlassFilm />
         <motion.p
           className="scent-film-word"
           aria-hidden="true"

@@ -83,14 +83,12 @@ export function AuthForm({
           screen on a phone. */}
       <aside className="auth-aside" aria-hidden="true">
         <Photo
-          src="/site/account/sign-in.webp"
+          src="/combos/discovery-4x20ml/glass-portrait.webp"
           alt=""
           fill
           sizes="(max-width: 1024px) 0px, 45vw"
           className="object-cover"
         />
-        <div className="auth-aside-scrim" />
-        <p className="auth-aside-copy">Presence, before words.</p>
       </aside>
       <form
         action={formAction}

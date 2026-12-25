@@ -6,6 +6,7 @@ import { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import ChapterFilm from "@/components/journey/ChapterFilm";
+import GlassFilm from "@/components/scroll-film/GlassFilm";
 import { useJourneyMotion } from "@/components/journey/useJourneyMotion";
 
 export type ScentChapter = {
@@ -76,6 +77,7 @@ function Chapter({
       data-static={reduce || undefined}
     >
       <div className="scent-chapter-stage">
+        <GlassFilm />
         <motion.p
           className="scent-film-word"
           aria-hidden="true"

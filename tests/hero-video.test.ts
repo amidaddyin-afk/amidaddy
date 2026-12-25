@@ -18,12 +18,7 @@ const SLUGS = ["billionaire", "coldwar", "heavenly", "old-love"];
  */
 
 test("every product with a hero video has both encodings committed", () => {
-  const detail = read("src/components/ProductDetail.tsx");
   for (const slug of SLUGS) {
-    assert.ok(
-      detail.includes(`"${slug}"`),
-      `${slug} should be listed in VIDEO_SLUGS`,
-    );
     for (const ext of ["webm", "mp4"]) {
       const path = new URL(
         `../public/fragrances/${slug}/film.${ext}`,
@@ -55,22 +50,22 @@ test("hero loops stay small enough to ship in the repo", () => {
   }
 });
 
-test("the hero video is muted, looping and autoplay-eligible", () => {
-  const source = read("src/components/HeroVideo.tsx");
-  // Browsers only autoplay muted + playsInline; without all three the hero is
+test("the homepage film is muted and autoplay-eligible", () => {
+  const source = read("src/components/HeroVideoSlideshow.tsx");
+  // Browsers only autoplay muted + playsInline; without both the hero is
   // silently a still frame.
-  for (const attribute of ["autoPlay", "muted", "loop", "playsInline"]) {
+  for (const attribute of ["muted", "playsInline"]) {
     assert.ok(
       source.includes(`
-      ${attribute}
+            ${attribute}
 `),
-      `HeroVideo must set ${attribute} on the <video> element`,
+      `HeroVideoSlideshow must set ${attribute} on the <video> element`,
     );
   }
 });
 
-test("the hero video respects reduced motion and metered connections", () => {
-  const source = read("src/components/HeroVideo.tsx");
+test("the homepage film respects reduced motion and metered connections", () => {
+  const source = read("src/components/HeroVideoSlideshow.tsx");
   assert.match(source, /prefers-reduced-motion/);
   assert.match(source, /saveData/);
 });

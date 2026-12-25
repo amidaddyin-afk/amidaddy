@@ -8,42 +8,42 @@ const SLIDES = [
   {
     name: "Old Love",
     size: "100ml",
-    src: "/fragrances/old-love/100ml/glass.webp",
+    src: "/fragrances/old-love/100ml/glass-portrait.webp",
   },
   {
     name: "Old Love",
     size: "20ml",
-    src: "/fragrances/old-love/20ml/studio.webp",
+    src: "/fragrances/old-love/20ml/glass-portrait.webp",
   },
   {
     name: "Billionaire",
     size: "100ml",
-    src: "/fragrances/billionaire/100ml/glass.webp",
+    src: "/fragrances/billionaire/100ml/glass-portrait.webp",
   },
   {
     name: "Billionaire",
     size: "20ml",
-    src: "/fragrances/billionaire/20ml/studio.webp",
+    src: "/fragrances/billionaire/20ml/glass-portrait.webp",
   },
   {
     name: "Heavenly",
     size: "100ml",
-    src: "/fragrances/heavenly/100ml/glass.webp",
+    src: "/fragrances/heavenly/100ml/glass-portrait.webp",
   },
   {
     name: "Heavenly",
     size: "20ml",
-    src: "/fragrances/heavenly/20ml/studio.webp",
+    src: "/fragrances/heavenly/20ml/glass-portrait.webp",
   },
   {
     name: "Cold War",
     size: "100ml",
-    src: "/fragrances/coldwar/100ml/glass.webp",
+    src: "/fragrances/coldwar/100ml/glass-portrait.webp",
   },
   {
     name: "Cold War",
     size: "20ml",
-    src: "/fragrances/coldwar/20ml/studio.webp",
+    src: "/fragrances/coldwar/20ml/glass-portrait.webp",
   },
 ] as const;
 const NAMES = [...new Set(SLIDES.map((slide) => slide.name))];

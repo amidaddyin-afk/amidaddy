@@ -10,6 +10,7 @@
 @import "../styles/redesign/chrome.css";
 @import "../styles/redesign/journey.css";
 @import "../styles/redesign/scroll-film.css";
+@import "../styles/redesign/glass.css";
 
 /* 2026 commerce storefront redesign */
 body .site-header {
@@ -5829,8 +5830,8 @@ body:has(.cine-root) {
 .pdp-hero-media :where(img) {
   object-position: center 42%;
 }
-/* One product photograph sits between the copy and the full-height film. */
-:where(.pdp-hero--film, .house-hero-film) {
+/* One product photograph beside the copy. The homepage film shares the light. */
+:where(.pdp-hero--single, .house-hero-film) {
   --hero-ink: #151816;
   --hero-light: #393026;
   --hero-studio: radial-gradient(
@@ -5850,64 +5851,41 @@ body:has(.cine-root) {
   --hero-bottle-focus: 44% 50%;
   --hero-film-mask: linear-gradient(90deg, transparent, #000 25%);
 }
-:where(.pdp-hero--film, .house-hero-film)[data-fragrance="old-love"] {
+:where(.pdp-hero--single, .house-hero-film)[data-fragrance="old-love"] {
   --hero-light: #442822;
 }
-:where(.pdp-hero--film, .house-hero-film)[data-fragrance="heavenly"] {
+:where(.pdp-hero--single, .house-hero-film)[data-fragrance="heavenly"] {
   --hero-light: #3b333d;
 }
-:where(.pdp-hero--film, .house-hero-film)[data-fragrance="coldwar"] {
+:where(.pdp-hero--single, .house-hero-film)[data-fragrance="coldwar"] {
   --hero-light: #26383d;
 }
-body .pdp-hero.pdp-hero--film {
-  --pdp-film-space: calc(100svh - var(--chrome-h));
+body .pdp-hero.pdp-hero--single {
+  --pdp-hero-space: calc(100svh - var(--chrome-h));
   isolation: isolate;
-  grid-template-columns: minmax(0, 33fr) minmax(0, 31fr) minmax(0, 36fr);
+  grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
   align-items: center;
-  min-height: clamp(30rem, min(var(--pdp-film-space), 53vw), 56rem);
+  min-height: clamp(30rem, min(var(--pdp-hero-space), 53vw), 56rem);
   background: var(--hero-studio);
 }
 
-body .pdp-hero--film .pdp-hero-copy {
+body .pdp-hero--single .pdp-hero-copy {
   grid-area: 1 / 1;
   padding: clamp(1.75rem, 4vw, 4rem) 0 clamp(1.75rem, 4vw, 4rem)
     clamp(1.5rem, 4vw, 4.5rem);
 }
-.pdp-hero--film .pdp-back {
+.pdp-hero--single .pdp-back {
   margin-bottom: clamp(1rem, 3vh, 2rem);
 }
-body .pdp-hero--film .pdp-name {
+body .pdp-hero--single .pdp-name {
   font-size: clamp(2.5rem, 5.4vw, 6rem);
 }
-.pdp-hero--film .pdp-hero-buy {
+.pdp-hero--single .pdp-hero-buy {
   gap: 0.75rem;
   margin-top: 1.15rem;
 }
-.pdp-hero--film .pdp-hero-price {
+.pdp-hero--single .pdp-hero-price {
   flex-basis: 100%;
-}
-
-.pdp-hero-film-stage {
-  position: relative;
-  grid-area: 1 / 3;
-  align-self: stretch;
-  margin-left: -4vw;
-  mask-image: var(--hero-film-mask);
-}
-
-.pdp-hero-video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
-  opacity: 0;
-  transition: opacity 900ms ease;
-  pointer-events: none;
-}
-.pdp-hero-video[data-playing] {
-  opacity: 1;
 }
 
 .pdp-hero-bottle {
@@ -5932,51 +5910,8 @@ body .pdp-hero--film .pdp-name {
   .pdp-hero-bottle img {
     object-position: var(--hero-bottle-focus);
   }
-
-  .pdp-hero--film:not(:has(.pdp-hero-video[data-playing])) .pdp-hero-bottle {
-    grid-column: 2 / -1;
-    width: min(90%, 50rem);
-  }
 }
 
-@media (max-width: 900px) {
-  body .pdp-hero.pdp-hero--film {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
-    min-height: 0;
-    background: var(--hero-ink);
-  }
-
-  .pdp-hero-film-stage {
-    grid-area: 1 / 1 / 2 / -1;
-    height: min(
-      calc(100vw * 16 / 9),
-      max(15rem, calc(var(--pdp-film-space) - 5rem))
-    );
-    margin-left: 0;
-    mask-image: linear-gradient(0deg, transparent, #000 9%);
-  }
-
-  .pdp-hero--film:not(:has(.pdp-hero-video[data-playing])) .pdp-hero-bottle {
-    grid-area: 1 / 1 / 2 / -1;
-    width: min(100%, 30rem);
-    max-height: 100%;
-    aspect-ratio: auto;
-    align-self: stretch;
-    margin: 0;
-  }
-
-  body .pdp-hero--film .pdp-hero-copy {
-    grid-area: 2 / 1;
-    padding-inline: var(--cine-pad) 0.25rem;
-  }
-
-  .pdp-hero-bottle {
-    grid-area: 2 / 2;
-    align-self: start;
-    width: min(calc(100% - 1rem), 16rem);
-    margin-top: clamp(1.75rem, 4vw, 4rem);
-  }
-}
 .pdp-hero-veil {
   position: absolute;
   inset: 0;

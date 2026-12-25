@@ -79,10 +79,10 @@ export default async function OurApproachPage() {
       >
         <figure className="ap-wear-photo">
           <Photo
-            src="/fragrances/billionaire/20ml/studio.webp"
-            alt="Billionaire 20ml in its black bottle, surrounded by spices"
-            width={1024}
-            height={1024}
+            src="/fragrances/billionaire/20ml/glass-portrait.webp"
+            alt="Billionaire 20ml, half of the bottle behind reeded glass"
+            width={1440}
+            height={1800}
             sizes="(max-width: 899px) 100vw, 40vw"
           />
           <figcaption>Billionaire &middot; 20ml Eau de Parfum</figcaption>
@@ -204,10 +204,10 @@ export default async function OurApproachPage() {
           </div>
         </div>
         <Photo
-          src="/combos/discovery-4x20ml/pack.webp"
-          alt="The four Amidaddy 20ml bottles in the discovery set"
-          width={1891}
-          height={2364}
+          src="/combos/discovery-4x20ml/glass-portrait.webp"
+          alt="The four Amidaddy 20ml bottles behind reeded glass"
+          width={1440}
+          height={1800}
           sizes="(max-width: 899px) 100vw, 34vw"
           className="ap-formats-photo"
         />

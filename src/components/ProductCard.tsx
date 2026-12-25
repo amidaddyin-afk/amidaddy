@@ -55,6 +55,7 @@ export default function ProductCard({
       available[0]?.name ??
       "100ml",
   );
+  const [swapped, setSwapped] = useState(false);
   const [added, setAdded] = useState(false);
   const reduceMotion = useReducedMotion();
   const { addItem, openCart } = useCart();
@@ -138,7 +139,7 @@ export default function ProductCard({
       onPointerLeave={resetTilt}
       className="product-card"
     >
-      <div className="product-visual">
+      <div className="product-visual" data-swapped={swapped || undefined}>
         <Link
           href={productHref}
           aria-label={`View ${product.name} ${size}`}
@@ -166,6 +167,7 @@ export default function ProductCard({
                 : ""
             }, ${size} bottle`}
             fill
+            quality={82}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
             className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.025]"
           />
@@ -207,7 +209,10 @@ export default function ProductCard({
                   key={item.id}
                   disabled={!item.active || item.stock <= item.reserved}
                   aria-pressed={size === item.name}
-                  onClick={() => setSize(item.name)}
+                  onClick={() => {
+                    setSwapped(true);
+                    setSize(item.name);
+                  }}
                   className={`size-chip ${size === item.name ? "active" : ""}`}
                 >
                   {product.packSize && product.packSize > 1
