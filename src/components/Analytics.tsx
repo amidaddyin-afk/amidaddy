@@ -2,7 +2,13 @@
 
 import Script from "next/script";
 import { useEffect, useState } from "react";
+import { flushHeldEvents } from "@/lib/analytics";
 import { CONSENT_EVENT, readConsent } from "@/lib/consent";
+
+type GtagWindow = Window & {
+  dataLayer?: unknown[];
+  gtag?: (...args: unknown[]) => void;
+};
 
 /**
  * GA4 loader, gated on DPDP analytics consent. Renders nothing unless
@@ -21,22 +27,29 @@ export default function Analytics() {
     return () => window.removeEventListener(CONSENT_EVENT, sync);
   }, []);
 
+  // gtag.js reads whatever is already in dataLayer when it loads, so the queue is
+  // set up here first and events can be sent without waiting for the download.
+  useEffect(() => {
+    if (!id || !allowed) return;
+    const target = window as GtagWindow;
+    if (!target.gtag) {
+      const layer = (target.dataLayer ??= []);
+      target.gtag = function gtag() {
+        // gtag.js only understands the `arguments` object, not an array.
+        // eslint-disable-next-line prefer-rest-params
+        layer.push(arguments);
+      };
+      target.gtag("js", new Date());
+      target.gtag("config", id, { currency: "INR", anonymize_ip: true });
+    }
+    flushHeldEvents();
+  }, [id, allowed]);
+
   if (!id || !allowed) return null;
   return (
-    <>
-      <Script
-        src={`https://www.googletagmanager.com/gtag/js?id=${id}`}
-        strategy="afterInteractive"
-      />
-      <Script id="ga4-init" strategy="afterInteractive">
-        {`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          window.gtag = gtag;
-          gtag('js', new Date());
-          gtag('config', '${id}', { currency: 'INR', anonymize_ip: true });
-        `}
-      </Script>
-    </>
+    <Script
+      src={`https://www.googletagmanager.com/gtag/js?id=${id}`}
+      strategy="afterInteractive"
+    />
   );
 }
