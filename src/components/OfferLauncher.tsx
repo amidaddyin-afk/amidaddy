@@ -5,7 +5,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Gift, X } from "lucide-react";
 import { formatInr } from "@/lib/money";
-import { COMBO_LIST_PAISE, COMBO_TIERS } from "@/lib/commerce";
+import {
+  COMBO_FILL_EVENT,
+  COMBO_LIST_PAISE,
+  COMBO_TIERS,
+} from "@/lib/commerce";
 
 /**
  * Bundle offer: a floating button, bottom LEFT, plus the popover it opens.
@@ -141,9 +145,12 @@ export default function OfferLauncher() {
         <Link
           href="/shop#combo"
           className="lux-button offer-pop-cta"
-          onClick={() => popRef.current?.hidePopover()}
+          onClick={() => {
+            popRef.current?.hidePopover();
+            window.dispatchEvent(new Event(COMBO_FILL_EVENT));
+          }}
         >
-          Build your set
+          Get all four
         </Link>
       </div>
     </>
