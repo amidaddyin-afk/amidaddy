@@ -106,14 +106,20 @@ test("a pre-made 4 x 100ml pack never counts as a bundle bottle", () => {
   assert.equal(comboDiscountPaise([pack, bottle(1)]).discountPaise, 0);
 });
 
-test("bundles are 1196 / 1699 / 2299 / 2876, packed beyond that", () => {
+test("bundles are 1196 / 1699 / 2299 / 2876, and Rs 719 a bottle beyond that", () => {
   assert.equal(comboBundlePaise(1), 119_600);
   assert.equal(comboBundlePaise(2), 169_900);
   assert.equal(comboBundlePaise(3), 229_900);
   assert.equal(comboBundlePaise(4), 287_600);
-  assert.equal(comboBundlePaise(5), 229_900 + 169_900);
-  assert.equal(comboBundlePaise(6), 287_600 + 169_900);
+  assert.equal(comboBundlePaise(5), 5 * 71_900);
+  assert.equal(comboBundlePaise(6), 6 * 71_900);
   assert.equal(comboBundlePaise(8), 2 * 287_600);
+  // Four or more is always 40% off, as the offer says.
+  for (let qty = 4; qty <= 40; qty += 1) {
+    const { percent, discountPaise } = comboDiscountPaise([bottle(qty)]);
+    assert.equal(percent, 40, `${qty} bottles`);
+    assert.equal(qty * 119_600 - discountPaise, qty * 71_900);
+  }
   // Nearest whole percent: 28.97, 35.93, 39.88 -> 29, 36, 40.
   assert.deepEqual(
     COMBO_TIERS.map((tier) => tier.percent),

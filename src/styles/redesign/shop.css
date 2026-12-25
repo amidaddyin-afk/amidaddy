@@ -165,6 +165,13 @@ body .shop-page.cinematic {
   gap: 0.6rem;
   margin-top: 0.85rem;
 }
+/* Always two across on phones, also with the phone's text size turned up. */
+@media (max-width: 640px) {
+  html body .combo-picks ul,
+  html body .combo-shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .combo-picks button {
   display: grid;
   gap: 0.3rem;
