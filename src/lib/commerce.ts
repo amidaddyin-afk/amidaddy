@@ -50,9 +50,9 @@ export function isFulfillmentTransitionAllowed(from: string, to: string) {
  * Build-your-own combo pricing.
  *
  * 100ml bottles sell in fixed-price bundles: 1 for Rs 1,196, 2 for Rs 1,699,
- * 3 for Rs 2,299, 4 for Rs 2,876. Bigger baskets are packed into the cheapest
- * mix of those bundles (5 = 3+2, 6 = 4+2, 8 = 4+4, ...), so adding a bottle
- * never costs more per bottle than the tier below. Only SINGLE 100ml bottles count: 20ml
+ * 3 for Rs 2,299, 4 for Rs 2,876. From four up, every bottle costs what it does
+ * in the set of four (Rs 719), so a bigger order always keeps the full 40%.
+ * Only SINGLE 100ml bottles count: 20ml
  * decants and the pre-made combo pack neither earn nor dilute a bundle. The
  * 4 x 100ml pack is stored with size "100ml", so the size alone is not enough;
  * without the packSize check two packs would price as "2 for Rs 1,699".
@@ -83,8 +83,11 @@ export const COMBO_TIERS = [
   percent: percentOff(COMBO_LIST_PAISE * tier.minQty, tier.totalPaise),
 }));
 
-/** Cheapest price for `qty` bottles, packing them into bundles. */
+/** Price for `qty` bottles: the top tier's per-bottle price from four up,
+ *  otherwise the cheapest mix of bundles. */
 export function comboBundlePaise(qty: number, singlePaise = COMBO_LIST_PAISE) {
+  const top = COMBO_TIERS[0];
+  if (qty >= top.minQty) return Math.round((top.totalPaise * qty) / top.minQty);
   const best = [0];
   for (let n = 1; n <= qty; n += 1) {
     best[n] = best[n - 1] + singlePaise;
