@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Gift, Plus, Minus, Check } from "lucide-react";
 import Photo from "@/components/Photo";
+import { catalogCardImage } from "@/features/catalog/photo-order";
 import type { Product } from "@/lib/data";
 import { useCart } from "@/context/CartContext";
 import { formatInr } from "@/lib/money";
@@ -141,9 +142,7 @@ export default function ComboBuilder({ products }: { products: Product[] }) {
               >
                 <span className="combo-bottle-shot">
                   <Photo
-                    src={
-                      product.variantImages?.[COMBO_SIZE]?.[0] ?? product.image
-                    }
+                    src={catalogCardImage(product, COMBO_SIZE)}
                     alt={`${product.name} ${COMBO_SIZE}`}
                     fill
                     sizes="(max-width: 640px) 40vw, 150px"
@@ -216,10 +215,7 @@ export default function ComboBuilder({ products }: { products: Product[] }) {
                   >
                     <span className="combo-basket-thumb">
                       <Photo
-                        src={
-                          row.product.variantImages?.[COMBO_SIZE]?.[0] ??
-                          row.product.image
-                        }
+                        src={catalogCardImage(row.product, COMBO_SIZE)}
                         alt=""
                         fill
                         sizes="44px"

@@ -30,7 +30,6 @@ import { productGalleryImages } from "@/features/catalog/photo-order";
 import FragranceSwitcher from "@/components/FragranceSwitcher";
 import Certifications from "@/components/Certifications";
 import StickyBuyBar from "@/components/StickyBuyBar";
-import HeroVideo from "@/components/HeroVideo";
 import ScentFilm from "@/components/scroll-film/ScentFilm";
 import NoteDrift from "@/components/scroll-film/NoteDrift";
 
@@ -47,10 +46,9 @@ const NOTE_IMAGE_SLUGS = new Set([
   "billionaire",
 ]);
 
-/** Campaign hero loops encoded into public/fragrances/<slug>/film.* (see
- *  scripts/encode-product-video.mjs). The combos have no film, so they keep the
- *  still hero. */
-const VIDEO_SLUGS = ["coldwar", "old-love", "heavenly", "billionaire"];
+/** The four singles, whose hero is one upright photograph beside the copy. The
+ *  sets show four bottles across, so theirs is wide. */
+const SINGLE_SLUGS = ["coldwar", "old-love", "heavenly", "billionaire"];
 
 /** Per-fragrance PDP intro paragraph (plan §8.1–8.4). Falls back to
  *  product.description where a slug is not listed. */
@@ -173,6 +171,13 @@ export default function ProductDetail({
     // Only on mount: after this the shopper's own size clicks own the state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Set by the shopper's own choice, so the photo opens like a blind when the
+  // size changes and never on the first load.
+  const [swapped, setSwapped] = useState(false);
+  const chooseSize = (name: "20ml" | "100ml") => {
+    setSwapped(true);
+    setSize(name);
+  };
   const [added, setAdded] = useState(false);
   const { addItem, openCart } = useCart();
   const router = useRouter();
@@ -190,7 +195,7 @@ export default function ProductDetail({
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1));
   const sizeOptions = product.variants.filter((item) => item.active);
   const activeImages = productGalleryImages(product, size);
-  const hasHeroFilm = VIDEO_SLUGS.includes(product.slug);
+  const isSingle = SINGLE_SLUGS.includes(product.slug);
   const heroAddRef = useRef<HTMLButtonElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const heroImage = activeImages[0];
@@ -248,20 +253,25 @@ export default function ProductDetail({
     <main
       data-surface="story"
       className="product-page cinematic"
-      data-world={hasHeroFilm ? product.slug : "set"}
+      data-world={isSingle ? product.slug : "set"}
     >
       {/* ---- cinematic hero: the campaign frame, the name, the first CTA ---- */}
       <section
-        className={hasHeroFilm ? "pdp-hero pdp-hero--film" : "pdp-hero"}
-        data-fragrance={hasHeroFilm ? product.slug : undefined}
+        className={isSingle ? "pdp-hero pdp-hero--single" : "pdp-hero"}
+        data-fragrance={isSingle ? product.slug : undefined}
       >
-        <div className={hasHeroFilm ? "pdp-hero-bottle" : "pdp-hero-media"}>
+        <div
+          className={isSingle ? "pdp-hero-bottle" : "pdp-hero-media"}
+          data-size={size}
+          data-swapped={swapped || undefined}
+        >
           <ViewTransition
             name={`product-${product.slug}-${size}`}
             share="morph"
             default="none"
           >
             <Photo
+              key={heroImage}
               src={heroImage}
               alt={`${product.name} — ${product.genderPositioning} ${product.profile} ${product.concentration}${
                 product.packSize && product.packSize > 1
@@ -271,17 +281,16 @@ export default function ProductDetail({
               fill
               priority
               fadeIn={false}
-              sizes={hasHeroFilm ? "(max-width: 900px) 100vw, 38vw" : "100vw"}
+              quality={82}
+              sizes={
+                isSingle
+                  ? "(max-width: 900px) 100vw, 46vw"
+                  : "(max-width: 900px) 100vw, 58vw"
+              }
               className="object-cover"
             />
           </ViewTransition>
         </div>
-        {hasHeroFilm && (
-          <div className="pdp-hero-film-stage">
-            <HeroVideo slug={product.slug} className="pdp-hero-video" />
-          </div>
-        )}
-        {!hasHeroFilm && <div className="pdp-hero-veil" />}
         <div className="pdp-hero-copy">
           <Link
             href="/shop"
@@ -307,7 +316,7 @@ export default function ProductDetail({
                 type="button"
                 aria-pressed={item.name === size}
                 disabled={item.stock <= item.reserved}
-                onClick={() => setSize(item.name)}
+                onClick={() => chooseSize(item.name)}
               >
                 {product.packSize && product.packSize > 1
                   ? `${product.packSize} × ${item.name}`
@@ -377,7 +386,7 @@ export default function ProductDetail({
                   className={`pdp-size ${item.name === size ? "active" : ""}`}
                   aria-pressed={item.name === size}
                   disabled={item.stock <= item.reserved}
-                  onClick={() => setSize(item.name)}
+                  onClick={() => chooseSize(item.name)}
                 >
                   <span>{item.name}</span>
                   <small>

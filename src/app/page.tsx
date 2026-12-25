@@ -186,7 +186,7 @@ export default async function Home() {
             href: "/shop#20ml",
             name: "Pocket signature",
             meta: "Any scent · 20ml",
-            photo: "/fragrances/heavenly/20ml/bottle-wide.webp",
+            photo: "/fragrances/old-love/20ml/glass-portrait.webp",
             alt: "A 20ml Amidaddy Eau de Parfum",
             pricePaise: pocket20Paise,
             mrpPaise: 0,
@@ -196,7 +196,7 @@ export default async function Home() {
             href: "/products/signature-combo-20ml",
             name: "Meet all four",
             meta: "Discovery set · 4 × 20ml",
-            photo: "/combos/discovery-4x20ml/pack.webp",
+            photo: "/combos/discovery-4x20ml/glass-portrait.webp",
             alt: "The four-fragrance Amidaddy discovery set",
             pricePaise: comboVariant.pricePaise,
             mrpPaise: comboVariant.mrpPaise,
@@ -207,7 +207,7 @@ export default async function Home() {
             href: "/products/signature-combo-100ml",
             name: "Own the collection",
             meta: "All four · 4 × 100ml",
-            photo: "/combos/collection-4x100ml/pack-wide.webp",
+            photo: "/site/shop/hero-glass-1360.webp",
             alt: "All four Amidaddy fragrances in 100ml",
             pricePaise: collectionVariant.pricePaise,
             // Struck against four single bottles, the same basis as the offer
@@ -436,18 +436,12 @@ export default async function Home() {
       <section className="house-close">
         <div className="house-close-media">
           <Photo
-            src="/site/home/closing.webp"
+            src="/combos/discovery-4x20ml/glass-portrait.webp"
             alt=""
             fill
+            quality={82}
             sizes="(max-width: 900px) 100vw, 50vw"
-            className="house-close-photo house-close-photo--desktop object-cover"
-          />
-          <Photo
-            src="/site/home/closing-mobile.webp"
-            alt=""
-            fill
-            sizes="100vw"
-            className="house-close-photo house-close-photo--mobile object-cover"
+            className="object-cover"
           />
         </div>
         <div className="house-close-copy">

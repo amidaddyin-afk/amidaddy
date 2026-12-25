@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { MotionValue } from "framer-motion";
+import { hasPageLoaded, subscribeToPageLoad } from "@/lib/fragrance-film";
 import { useJourneyMotion } from "./useJourneyMotion";
 import { useScrubbedVideo } from "./useScrubbedVideo";
 
@@ -67,6 +68,12 @@ export default function ChapterFilm({
   const { reduce, mounted } = useJourneyMotion();
   const videoRef = useRef<HTMLVideoElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
+  // The page's own photographs come first; the film waits its turn.
+  const pageLoaded = useSyncExternalStore(
+    subscribeToPageLoad,
+    hasPageLoaded,
+    () => false,
+  );
   const [variant, setVariant] = useState<"desktop" | "mobile" | null>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [painted, setPainted] = useState(false);
@@ -89,7 +96,8 @@ export default function ChapterFilm({
   // Attach the source shortly before the chapter arrives, not on mount.
   useEffect(() => {
     const host = hostRef.current;
-    if (!host || !mounted || reduce || !variant || src || savesData()) return;
+    if (!host || !mounted || !pageLoaded) return;
+    if (reduce || !variant || src || savesData()) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
@@ -103,7 +111,7 @@ export default function ChapterFilm({
     );
     observer.observe(host);
     return () => observer.disconnect();
-  }, [basePath, id, variant, src, reduce, mounted]);
+  }, [basePath, id, variant, src, reduce, mounted, pageLoaded]);
 
   // Skipping releases the video: a paused element still holds decoded frames,
   // and stopping that work is the point of skipping. Derived during render
@@ -123,15 +131,19 @@ export default function ChapterFilm({
     <div ref={hostRef} className="chapter-film" aria-hidden="true">
       {/* Poster underneath: covers the gap before the first painted frame and
           is the permanent picture under reduced motion or on failure. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={poster}
-        alt=""
-        className="chapter-film-poster"
-        data-hidden={painted && activeSrc ? "true" : undefined}
-        loading="lazy"
-        decoding="async"
-      />
+      {/* Where both files show the same frame, the size is chosen first, so a
+          phone does not fetch the large poster and then its own. */}
+      {(variant || !sameFrame) && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={poster}
+          alt=""
+          className="chapter-film-poster"
+          data-hidden={painted && activeSrc ? "true" : undefined}
+          loading="lazy"
+          decoding="async"
+        />
+      )}
       {activeSrc && !failed && (
         <video
           ref={videoRef}

@@ -100,7 +100,7 @@ export default async function ShopPage({
     {
       id: "20ml",
       size: "20ml",
-      backdrop: "/fragrances/heavenly/both-sizes-wide.webp",
+      backdrop: "/fragrances/coldwar/20ml/glass-portrait.webp",
       align: "right",
       eyebrow: "The discovery edit",
       jumpLabel: "20ml fragrances",
@@ -110,7 +110,7 @@ export default async function ShopPage({
     },
     {
       id: "pack-of-4",
-      backdrop: "/combos/discovery-4x20ml/pack.webp",
+      backdrop: "/combos/discovery-4x20ml/glass-portrait.webp",
       align: "left",
       eyebrow: "The complete discovery wardrobe",
       jumpLabel: "Discovery sets",

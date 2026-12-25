@@ -199,7 +199,7 @@ export default function HeroVideoSlideshow() {
   const showPlayIcon = paused || blocked;
   const bottleSlug = visible ? film.slug : ready[slot === 0 ? 1 : 0];
   const bottlePhoto = bottleSlug
-    ? `url("/fragrances/${bottleSlug}/100ml/glass.webp")`
+    ? `url("/fragrances/${bottleSlug}/100ml/glass-portrait.webp")`
     : undefined;
   return (
     <div

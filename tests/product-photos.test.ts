@@ -181,3 +181,51 @@ test("a replaced cover leads its size and keeps the built-in photos", () => {
     ["/a.webp", "/new.webp", "/old20.webp"],
   );
 });
+
+/**
+ * Every product and size opens with the same kind of photograph: its own
+ * bottle, half behind reeded glass. A size that lost its entry would silently
+ * go back to whatever was uploaded first.
+ */
+test("every size leads with its own glass photograph", () => {
+  const sizes = [
+    ...["old-love", "heavenly", "coldwar", "billionaire"].flatMap((slug) => [
+      [slug, "20ml", `/fragrances/${slug}/20ml/`],
+      [slug, "100ml", `/fragrances/${slug}/100ml/`],
+    ]),
+    ["signature-combo-20ml", "20ml", "/combos/discovery-4x20ml/"],
+    ["signature-combo-100ml", "100ml", "/combos/collection-4x100ml/"],
+  ] as Array<[string, "20ml" | "100ml", string]>;
+  for (const [slug, size, folder] of sizes) {
+    const uploaded = "https://store.example/uploaded.png";
+    const product = {
+      slug,
+      image: uploaded,
+      images: [uploaded],
+      variantImages: { [size]: [uploaded, `${folder}glass-wide.webp`] },
+    } as unknown as Product;
+    const lead = `${folder}glass-portrait.webp`;
+    assert.equal(catalogCardImage(product, size), lead);
+    const gallery = productGalleryImages(product, size);
+    assert.equal(gallery[0], lead);
+    // Uploads stay in the gallery, behind the lead.
+    assert.ok(gallery.includes(uploaded));
+    const file = readFileSync(new URL(`../public${lead}`, import.meta.url));
+    assert.ok(file.length < 220 * 1024, `${lead} is too heavy`);
+  }
+});
+
+test("photos too small for the page are left out of the gallery", () => {
+  const product = {
+    slug: "coldwar",
+    image: "/a.webp",
+    images: [],
+    variantImages: {
+      "100ml": ["/fragrances/coldwar/100ml/glass-wide.webp", "/sharp.webp"],
+    },
+  } as unknown as Product;
+  assert.deepEqual(productGalleryImages(product, "100ml"), [
+    "/fragrances/coldwar/100ml/glass-portrait.webp",
+    "/sharp.webp",
+  ]);
+});

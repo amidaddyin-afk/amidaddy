@@ -14,7 +14,7 @@
  *   node scripts/encode-product-video.mjs "productPics/Videos/Old Love.mp4" old-love 10 8
  *
  * Writes public/fragrances/<slug>/film.webm and .mp4. No poster is generated: the hero
- * already renders the product photograph underneath, and HeroVideo fades the
+ * already renders the product photograph underneath, and the homepage hero fades the
  * loop in over it, so a poster would just be a second decode of the same frame.
  */
 
