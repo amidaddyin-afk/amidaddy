@@ -64,6 +64,8 @@ export function isFulfillmentTransitionAllowed(from: string, to: string) {
  * only on the client would be trivially forged.
  */
 export const COMBO_SIZE = "100ml";
+/** Sent by the offer popup's button, for a shopper already on the shop page. */
+export const COMBO_FILL_EVENT = "combo:fill";
 /** The single-bottle price the bundle prices (and their "% off") are set against. */
 export const COMBO_LIST_PAISE = 119_600;
 
