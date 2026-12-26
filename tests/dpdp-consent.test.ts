@@ -62,6 +62,8 @@ test("GA4 and the page beacon never fire without a consent check", () => {
   for (const file of [
     "src/components/Analytics.tsx",
     "src/components/PageViewTracker.tsx",
+    "src/components/PurchaseEvent.tsx",
+    "src/lib/analytics.ts",
   ]) {
     assert.match(
       read(file),

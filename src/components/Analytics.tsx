@@ -13,8 +13,8 @@ type GtagWindow = Window & {
 /**
  * GA4 loader, gated on DPDP analytics consent. Renders nothing unless
  * NEXT_PUBLIC_GA_MEASUREMENT_ID is set AND the visitor has accepted analytics,
- * so no measurement cookie is written before consent. Withdrawing consent
- * unmounts the scripts; gtag calls then no-op until the next page load.
+ * so no measurement cookie is written before consent. gtag.js stays in the page
+ * once loaded, so withdrawing consent also sets Google's own opt-out flag.
  */
 export default function Analytics() {
   const id = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
@@ -30,7 +30,10 @@ export default function Analytics() {
   // gtag.js reads whatever is already in dataLayer when it loads, so the queue is
   // set up here first and events can be sent without waiting for the download.
   useEffect(() => {
-    if (!id || !allowed) return;
+    if (!id) return;
+    (window as unknown as Record<string, unknown>)[`ga-disable-${id}`] =
+      !allowed;
+    if (!allowed) return;
     const target = window as GtagWindow;
     if (!target.gtag) {
       const layer = (target.dataLayer ??= []);

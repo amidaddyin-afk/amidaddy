@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { analytics, type AnalyticsItem } from "@/lib/analytics";
+import { readConsent } from "@/lib/consent";
 
 /**
  * Fires `purchase` from the confirmation page when the order is server-
@@ -42,6 +43,7 @@ export default function PurchaseEvent({
       // private mode / storage disabled — GA4's transaction_id dedupe still covers us
     }
     analytics.purchase(order);
+    if (readConsent()?.analytics !== true) return;
 
     const payload = JSON.stringify({
       orderId: order.id,
