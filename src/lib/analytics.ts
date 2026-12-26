@@ -15,6 +15,8 @@
  *    retry landing on the same success page reports one purchase, not two.
  */
 
+import { readConsent } from "./consent.ts";
+
 type Params = Record<string, unknown>;
 
 const PII_KEYS = new Set([
@@ -83,14 +85,14 @@ function sessionId(): string {
   }
 }
 
-/** Mirror a funnel step to the store's own telemetry table. Always on (no key
- *  to configure); the server drops anything malformed. `purchase` is recorded
+/** Mirror a funnel step to the store's own telemetry table. Sent only with
+ *  analytics consent, as the privacy policy promises; the server drops anything malformed. `purchase` is recorded
  *  server-side from the confirmed order, never beaconed. */
 export function beacon(
   type: "page_view" | "view_item" | "add_to_cart" | "begin_checkout",
   extra: { productRef?: string; metadata?: Params } = {},
 ) {
-  if (typeof window === "undefined") return;
+  if (readConsent()?.analytics !== true) return;
   const payload = JSON.stringify({
     type,
     sessionId: sessionId(),

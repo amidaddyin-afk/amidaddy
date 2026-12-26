@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CookieSettingsButton from "@/components/CookieSettingsButton";
 import FooterAccountLinks from "@/components/FooterAccountLinks";
 import { BUYING_GUIDES } from "@/lib/buying-guides";
 import { policyLinks } from "@/lib/policies";
@@ -44,6 +45,7 @@ export default function Footer() {
                 {policy.label}
               </Link>
             ))}
+            <CookieSettingsButton />
           </div>
           <div>
             <h3>Your account</h3>
