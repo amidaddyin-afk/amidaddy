@@ -7,6 +7,10 @@ import ProductReviews from "@/components/ProductReviews";
 import { getProductReviews } from "@/lib/reviews";
 import { getCatalogProductBySlug, listCatalogProducts } from "@/lib/catalog";
 import { releaseExpiredStock } from "@/lib/orders";
+import {
+  DEFAULT_FREE_SHIPPING_PAISE,
+  DEFAULT_SHIPPING_FEE_PAISE,
+} from "@/lib/commerce";
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_APP_URL ??
@@ -35,10 +39,14 @@ export async function generateMetadata({
   // Unique, per-product title and description so no two product pages inherit
   // the site-wide default. The "· Amidaddy Perfumes" suffix comes from the
   // title template in the root layout.
-  const title = `${product.name} · ${product.profile} ${product.concentration}`;
-  const description =
-    `${product.name}: ${product.profile} ${product.concentration} with notes of ${product.notes}. ` +
-    `${product.mood}. Longevity ${product.longevity}. Unisex fragrance from Amidaddy Perfumes.`;
+  const isSet = product.collection === "combos";
+  const title = isSet
+    ? `${product.name} · Perfume Set of ${product.packSize ?? 4}`
+    : `${product.name} Perfume · ${product.profile} ${product.concentration}`;
+  const description = isSet
+    ? `${product.description} Unisex perfume gift set from Amidaddy Perfumes, delivered across India.`
+    : `${product.name}: ${product.profile} ${product.concentration} with notes of ${product.notes}. ` +
+      `${product.mood}. Longevity ${product.longevity}. Unisex perfume for men and women.`;
   const canonical = `${SITE_URL}/products/${product.slug}`;
   const ogImage = {
     url: toAbsolute(product.image),
@@ -126,6 +134,38 @@ export default async function ProductPage({
             : "https://schema.org/OutOfStock",
         sku: variant.sku,
         image,
+        itemCondition: "https://schema.org/NewCondition",
+        // Mirrors /policies/shipping-delivery. Keep the two in step.
+        shippingDetails: {
+          "@type": "OfferShippingDetails",
+          shippingRate: {
+            "@type": "MonetaryAmount",
+            value:
+              variant.pricePaise >= DEFAULT_FREE_SHIPPING_PAISE
+                ? 0
+                : DEFAULT_SHIPPING_FEE_PAISE / 100,
+            currency: "INR",
+          },
+          shippingDestination: {
+            "@type": "DefinedRegion",
+            addressCountry: "IN",
+          },
+          deliveryTime: {
+            "@type": "ShippingDeliveryTime",
+            handlingTime: {
+              "@type": "QuantitativeValue",
+              minValue: 1,
+              maxValue: 2,
+              unitCode: "DAY",
+            },
+            transitTime: {
+              "@type": "QuantitativeValue",
+              minValue: 3,
+              maxValue: 9,
+              unitCode: "DAY",
+            },
+          },
+        },
       })),
     },
     {

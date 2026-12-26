@@ -8,9 +8,9 @@ import ShopSection from "@/components/shop/ShopSection";
 import ComboBuilder from "@/components/shop/ComboBuilder";
 
 export const metadata: Metadata = {
-  title: "Shop all fragrances",
+  title: "Shop Unisex Perfumes Online in India",
   description:
-    "Explore Amidaddy Perfumes unisex Eau de Parfum by scent family, mood and bottle size.",
+    "Shop woody, fresh, floral and amber unisex perfumes in 20ml and 100ml, plus sets of four. Prepaid orders, delivered across India.",
   // Search/filter query params (?search=, ?family=, ?collection=, ?sort=) create
   // crawlable URL variants of the same content; canonicalize them all to /shop.
   alternates: { canonical: "/shop" },

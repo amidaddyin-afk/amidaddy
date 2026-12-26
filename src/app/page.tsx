@@ -19,8 +19,10 @@ import {
 } from "@/lib/commerce";
 
 export const metadata: Metadata = {
+  // Says what is sold: this is the headline of the Google result.
+  title: { absolute: "Amidaddy Perfumes · Unisex Eau de Parfum in India" },
   description:
-    "Find your signature. Try all four Amidaddy Eau de Parfums in 20ml — fresh, floral, amber and woody — then buy the 100ml of the one you love.",
+    "Unisex perfumes for men and women: fresh, floral, amber and woody Eau de Parfum. Try all four in 20ml, then buy the 100ml of the one you love.",
   alternates: { canonical: "/" },
 };
 
@@ -113,6 +115,14 @@ export default async function Home() {
               logo: `${siteUrl}/site/brand/amidaddy-ad-signature-mark.png`,
               email: "support@amidaddy.in",
             },
+            // Tells Google which site name to print above the result.
+            {
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: "Amidaddy Perfumes",
+              alternateName: "Amidaddy",
+              url: siteUrl,
+            },
             {
               "@context": "https://schema.org",
               "@type": "FAQPage",
@@ -144,7 +154,7 @@ export default async function Home() {
             <br />
             <span>impression.</span>
           </h1>
-          <p>Four unisex fragrances. Find the one that feels like you.</p>
+          <p>Four unisex perfumes. Find the one that feels like you.</p>
           <div className="house-hero-actions">
             <a className="house-hero-cta" href="#shop-100ml">
               Shop fragrances <ArrowUpRight size={18} />

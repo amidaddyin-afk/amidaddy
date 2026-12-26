@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 /**
  * Clear the cached storefront renders after a catalogue change.
  *
- * The storefront pages (`/`, `/shop`, `/scent-school`, `/products/[slug]`) are cached with a
+ * The storefront pages (`/`, `/shop`, `/scent-school`, `/guides/[slug]`,
+ * `/products/[slug]`) are cached with a
  * `revalidate` window so a burst of visitors does not become a burst of
  * identical Supabase queries. That window would otherwise mean an admin edit
  * takes minutes to appear publicly — calling this from every mutation path
@@ -25,5 +26,6 @@ export function revalidateStorefront() {
   revalidatePath("/");
   revalidatePath("/shop");
   revalidatePath("/scent-school");
+  revalidatePath("/guides/[slug]", "page");
   revalidatePath("/products/[slug]", "page");
 }
