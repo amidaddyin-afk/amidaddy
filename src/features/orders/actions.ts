@@ -5,9 +5,9 @@ import { z } from "zod";
 import { requireAdminUser, requireUser } from "@/lib/auth";
 import {
   cancelOrder,
+  closeUnpaidOrder,
   getCustomerOrder,
   issueRefund,
-  markOrderInvalid,
   updateOrderFulfillment,
 } from "@/lib/orders";
 import { bookShipment, linkShipment, syncOrderShipment } from "@/lib/shipping";
@@ -73,7 +73,7 @@ export async function cancelAdminOrderAction(
   }
 }
 
-export async function markOrderInvalidAction(
+export async function closeUnpaidOrderAction(
   _: OrderActionState,
   formData: FormData,
 ): Promise<OrderActionState> {
@@ -81,14 +81,25 @@ export async function markOrderInvalidAction(
   const parsed = z
     .object({
       orderId: z.string().min(8).max(80),
+      as: z.enum(["cancelled", "invalid"]),
       reason: z.string().trim().min(3).max(200),
     })
     .safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: "Choose why the order is invalid." };
+  if (!parsed.success) return { error: "Choose a reason." };
   try {
-    await markOrderInvalid(parsed.data.orderId, parsed.data.reason, user.id);
+    await closeUnpaidOrder(
+      parsed.data.orderId,
+      parsed.data.as,
+      parsed.data.reason,
+      user.id,
+    );
     revalidatePath("/admin");
-    return { message: "Order marked invalid." };
+    return {
+      message:
+        parsed.data.as === "invalid"
+          ? "Order marked invalid."
+          : "Order cancelled.",
+    };
   } catch (error) {
     return {
       error:

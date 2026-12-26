@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  canMarkInvalid,
+  canCloseUnpaid,
   INVALID_ORDER_PREFIX,
   isInvalidOrder,
   comboDiscountPaise,
@@ -14,6 +14,7 @@ import {
   isFulfillmentTransitionAllowed,
   refundablePaise,
   shippingPaise,
+  wasPaid,
 } from "../src/lib/commerce.ts";
 import { includedGstPaise } from "../src/lib/money.ts";
 import { isMatchingCapturedPayment } from "../src/lib/razorpay.ts";
@@ -64,13 +65,29 @@ test("a paid order can be completed from any step, an unpaid or closed one never
     );
 });
 
-test("only unpaid orders can be marked invalid", () => {
-  assert.equal(canMarkInvalid("PAYMENT_PENDING", "UNPAID"), true);
-  assert.equal(canMarkInvalid("EXPIRED", "FAILED"), true);
-  // Paid after it expired: the customer is owed a refund.
-  assert.equal(canMarkInvalid("EXPIRED", "PAID"), false);
+test("only unpaid orders can be cancelled or marked invalid without a refund", () => {
+  assert.equal(canCloseUnpaid("PAYMENT_PENDING", "UNPAID"), true);
+  assert.equal(canCloseUnpaid("EXPIRED", "FAILED"), true);
+  // Added by hand: it moved on without any payment.
   for (const status of ["CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"])
-    assert.equal(canMarkInvalid(status, "PAID"), false, status);
+    assert.equal(canCloseUnpaid(status, "UNPAID"), true, status);
+  assert.equal(canCloseUnpaid("CANCELLED", "UNPAID"), false);
+  // Paid after it expired: the customer is owed a refund.
+  assert.equal(canCloseUnpaid("EXPIRED", "PAID"), false);
+  for (const status of ["CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"])
+    assert.equal(canCloseUnpaid(status, "PAID"), false, status);
+});
+
+test("an order counts as paid by its payment, including once refunded", () => {
+  for (const status of ["UNPAID", "FAILED"])
+    assert.equal(wasPaid(status), false, status);
+  for (const status of [
+    "PAID",
+    "REFUND_PENDING",
+    "PARTIALLY_REFUNDED",
+    "REFUNDED",
+  ])
+    assert.equal(wasPaid(status), true, status);
 });
 
 test("an invalid order that gets paid later stops showing as invalid", () => {

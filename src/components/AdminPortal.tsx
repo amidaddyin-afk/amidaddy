@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import type { AdminOverview } from "@/lib/admin-data";
 import type { OrderStatus } from "@/lib/orders";
-import { canMarkInvalid, isInvalidOrder } from "@/lib/commerce";
+import { canCloseUnpaid, isInvalidOrder, wasPaid } from "@/lib/commerce";
 import { formatInr } from "@/lib/money";
 import {
   createCouponAction,
@@ -44,7 +44,7 @@ import {
   bookShipmentAction,
   cancelAdminOrderAction,
   linkShipmentAction,
-  markOrderInvalidAction,
+  closeUnpaidOrderAction,
   refundOrderAction,
   updateFulfillmentAction,
 } from "@/features/orders/actions";
@@ -195,11 +195,12 @@ const ORDER_VIEW_TONES: Partial<Record<OrderView, string>> = {
   PROCESSING: "warn",
   DELIVERED: "ok",
 };
-const INVALID_REASONS = [
+const UNPAID_REASONS = [
   "Test order",
   "Fake or spam",
   "Duplicate order",
   "Customer never paid",
+  "Customer changed their mind",
 ];
 
 const PAGE_SIZES = [10, 20, 30] as const;
@@ -291,7 +292,7 @@ type Couriers = AdminOverview["shippingProviders"];
 
 /** These two move the order on, which removes their own form from the card, so
  *  the result is announced here rather than by a <Status> inside the form. */
-function useAnnounced(action: typeof markOrderInvalidAction) {
+function useAnnounced(action: typeof closeUnpaidOrderAction) {
   const [, run, pending] = useActionState(
     async (previous: AdminActionState, formData: FormData) => {
       const result = await action(previous, formData);
@@ -304,11 +305,14 @@ function useAnnounced(action: typeof markOrderInvalidAction) {
   return [run, pending] as const;
 }
 
-/** The one-click ending for an order: completed if paid, invalid if not. */
+/** The one-click ending for an order: completed if paid, cancelled or invalid if not. */
 function CloseOrder({ order }: { order: AdminOrder }) {
   const [complete, completing] = useAnnounced(updateFulfillmentAction);
-  const [invalidate, invalidating] = useAnnounced(markOrderInvalidAction);
-  if (["CONFIRMED", "PROCESSING", "SHIPPED"].includes(order.status))
+  const [close, closing] = useAnnounced(closeUnpaidOrderAction);
+  if (
+    wasPaid(order.paymentStatus) &&
+    ["CONFIRMED", "PROCESSING", "SHIPPED"].includes(order.status)
+  )
     return (
       <form
         action={complete}
@@ -328,27 +332,53 @@ function CloseOrder({ order }: { order: AdminOrder }) {
         </SubmitButton>
       </form>
     );
-  if (canMarkInvalid(order.status, order.paymentStatus))
+  if (canCloseUnpaid(order.status, order.paymentStatus))
     return (
       <form
-        action={invalidate}
+        action={close}
         className="admin-invalid"
         onSubmit={(event) => {
+          const { submitter } = event.nativeEvent as SubmitEvent;
+          const cancel =
+            submitter instanceof HTMLButtonElement &&
+            submitter.value === "cancelled";
+          const lines = [
+            "Any bottles held for it go back on sale.",
+            cancel
+              ? `${order.customerName} will be emailed that the order was cancelled.`
+              : "The customer is not emailed.",
+            order.shipment &&
+              `The courier booking ${order.shipment.awb} is not cancelled.`,
+            "This cannot be undone.",
+          ].filter(Boolean);
           if (
             !window.confirm(
-              `Mark ${order.id} invalid?\n\nAny bottles held for it go back on sale. The customer is not emailed. This cannot be undone.`,
+              `${cancel ? "Cancel" : "Mark invalid"}: ${order.id}?\n\n${lines.join(" ")}`,
             )
           )
             event.preventDefault();
         }}
       >
         <input type="hidden" name="orderId" value={order.id} />
-        <select name="reason" aria-label="Why is this order invalid?">
-          {INVALID_REASONS.map((reason) => (
+        <select name="reason" aria-label="Reason for closing this order">
+          {UNPAID_REASONS.map((reason) => (
             <option key={reason}>{reason}</option>
           ))}
         </select>
-        <SubmitButton disabled={invalidating} className="btn-ghost">
+        <SubmitButton
+          name="as"
+          value="cancelled"
+          disabled={closing}
+          className="btn-ghost"
+        >
+          Cancel order
+        </SubmitButton>
+        <SubmitButton
+          name="as"
+          value="invalid"
+          disabled={closing}
+          className="btn-ghost"
+        >
           Mark invalid
         </SubmitButton>
       </form>
@@ -383,24 +413,28 @@ function OrderActions({
     linkShipmentAction,
     initial,
   );
+  // An unpaid order can only be cancelled or marked invalid.
+  const paid = wasPaid(order.paymentStatus);
   const canBook =
+    paid &&
     !order.shipment &&
     !order.trackingNumber &&
     (order.status === "CONFIRMED" || order.status === "PROCESSING");
   // Parcels shipped by hand or before the courier integration.
   const canLink =
+    paid &&
     !order.shipment &&
     ["CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"].includes(order.status);
-  const next =
-    order.status === "CONFIRMED"
+  const next = !paid
+    ? null
+    : order.status === "CONFIRMED"
       ? "PROCESSING"
       : order.status === "PROCESSING"
         ? "SHIPPED"
         : null;
   const canRefund =
     Boolean(order.paymentId) && order.refundedPaise < order.totalPaise;
-  // Unpaid orders are closed with "Mark invalid" instead.
-  const canCancel = order.status === "CONFIRMED";
+  const canCancel = paid && order.status === "CONFIRMED";
   if (!(canBook || canLink || order.shipment || next || canRefund || canCancel))
     return null;
   return (

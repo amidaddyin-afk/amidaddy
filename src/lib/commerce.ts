@@ -49,13 +49,16 @@ export function isFulfillmentTransitionAllowed(from: string, to: string) {
   return fulfillmentTransitions[from] === to;
 }
 
-/** Test, fake and duplicate orders. Only ones nobody has paid for: a paid
- *  order has to be cancelled, which refunds it. */
-export function canMarkInvalid(status: string, paymentStatus: string) {
-  return (
-    ["PAYMENT_PENDING", "EXPIRED"].includes(status) &&
-    ["UNPAID", "FAILED"].includes(paymentStatus)
-  );
+/** Whether money ever arrived. Ask this rather than reading it off the order
+ *  status: orders added by hand can be "processing" with nothing paid. */
+export function wasPaid(paymentStatus: string) {
+  return !["UNPAID", "FAILED"].includes(paymentStatus);
+}
+
+/** Orders nobody has paid for can be cancelled or marked invalid at any step.
+ *  A paid order is cancelled separately, because that refunds it. */
+export function canCloseUnpaid(status: string, paymentStatus: string) {
+  return status !== "CANCELLED" && !wasPaid(paymentStatus);
 }
 
 /** An invalid order is stored as a cancelled one whose reason starts with this,
@@ -70,7 +73,7 @@ export function isInvalidOrder(order: {
   return (
     order.status === "CANCELLED" &&
     // Paid after it was closed: it needs a refund, so do not file it away.
-    ["UNPAID", "FAILED"].includes(order.paymentStatus) &&
+    !wasPaid(order.paymentStatus) &&
     Boolean(order.cancellationReason?.startsWith(INVALID_ORDER_PREFIX))
   );
 }

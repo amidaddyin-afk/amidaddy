@@ -5,7 +5,7 @@ import { after } from "next/server";
 import type { PoolClient } from "pg";
 import { appendAuditEvent } from "@/lib/audit";
 import {
-  canMarkInvalid,
+  canCloseUnpaid,
   comboDiscountPaise,
   couponBasePaise,
   couponDiscountPaise,
@@ -15,6 +15,7 @@ import {
   isFulfillmentTransitionAllowed,
   refundablePaise,
   shippingPaise,
+  wasPaid,
 } from "@/lib/commerce";
 import { db, transaction } from "@/lib/db";
 import { includedGstPaise } from "@/lib/money";
@@ -785,7 +786,8 @@ export async function cancelOrder(
         "delete from public.coupon_redemptions where order_id=$1",
         [orderId],
       );
-    if (locked.status === "CONFIRMED")
+    // Stock is only taken once an order is paid.
+    if (locked.status === "CONFIRMED" && wasPaid(locked.payment_status))
       await restoreCommittedInventory(client, orderId);
     if (refundId)
       await client.query(
@@ -813,10 +815,12 @@ export async function cancelOrder(
   );
 }
 
-/** Close an unpaid order as invalid. No email goes out: these are test, fake or
- *  duplicate orders. If money still arrives, markOrderPaid flags it for refund. */
-export async function markOrderInvalid(
+/** Close an unpaid order. Cancelling tells the customer; marking it invalid does
+ *  not, as those are test, fake or duplicate orders. If money still arrives,
+ *  markOrderPaid flags it for refund. */
+export async function closeUnpaidOrder(
   orderId: string,
+  as: "cancelled" | "invalid",
   reason: string,
   actorId: string,
 ) {
@@ -827,9 +831,10 @@ export async function markOrderInvalid(
       ])
     ).rows[0];
     if (!order) throw new Error("Order not found.");
-    if (!canMarkInvalid(order.status, order.payment_status))
-      throw new Error("Only unpaid orders can be marked invalid.");
-    // Expiry has already given back an expired order's bottles and coupon.
+    if (!canCloseUnpaid(order.status, order.payment_status))
+      throw new Error("Only unpaid orders can be closed this way.");
+    // Only a checkout still waiting for payment holds bottles and a coupon use:
+    // expiry gives them back, and stock is not taken until the money arrives.
     if (order.status === "PAYMENT_PENDING") {
       await releaseReservations(client, orderId, "RELEASE");
       await client.query(
@@ -839,13 +844,16 @@ export async function markOrderInvalid(
     }
     await client.query(
       "update public.orders set status='CANCELLED',cancelled_at=now(),cancellation_reason=$2,expires_at=null,updated_at=now() where id=$1",
-      [orderId, INVALID_ORDER_PREFIX + reason],
+      [orderId, as === "invalid" ? INVALID_ORDER_PREFIX + reason : reason],
     );
-    await appendAuditEvent(client, actorId, "order.marked_invalid", {
-      orderId,
-      reason,
-    });
+    await appendAuditEvent(
+      client,
+      actorId,
+      as === "invalid" ? "order.marked_invalid" : "order.cancelled",
+      { orderId, reason },
+    );
   });
+  if (as === "cancelled") await sendOrderEmail(orderId, "order-cancelled");
 }
 
 export async function issueRefund(
@@ -910,6 +918,8 @@ export async function updateOrderFulfillment(
     ).rows[0];
     if (!order || !isFulfillmentTransitionAllowed(order.status, status))
       throw new Error("That fulfillment transition is not allowed.");
+    if (!wasPaid(order.payment_status))
+      throw new Error("This order has not been paid for.");
     if (
       status === "SHIPPED" &&
       (!tracking.courierName || !tracking.trackingNumber)
