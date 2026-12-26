@@ -8517,16 +8517,32 @@ body .admin-shell .status-pill[data-tone="bad"] {
   color: var(--fg);
   font-size: 0.8rem;
 }
-.admin-complete {
-  display: inline-flex;
+/* The courier's latest word, on the card so nobody has to open tracking. */
+.admin-courier {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.45rem;
-  min-height: 2.5rem;
-  border: 1px solid var(--fg);
-  background: var(--fg);
-  padding: 0 1rem;
-  color: var(--bg);
-  font-size: 0.8rem;
+  gap: 0.5rem 0.9rem;
+  border-top: 1px solid var(--line) !important;
+  padding: 0.9rem 1.25rem;
+}
+.admin-courier svg {
+  flex: none;
+}
+.admin-courier p {
+  flex: 1 1 14rem;
+  font-size: 0.85rem;
+}
+.admin-courier p > * {
+  display: block;
+}
+.admin-courier strong {
+  font-weight: 500;
+}
+.admin-courier p span,
+.admin-courier small {
+  color: var(--fg-muted);
+  font-size: 0.78rem;
 }
 
 /* Stock table: one row per size, new counts saved together. */
@@ -8613,12 +8629,7 @@ body .admin-shell .status-pill[data-tone="bad"] {
   flex-basis: 100%;
   font-size: 0.82rem;
 }
-:is(
-  .admin-sidebar nav a,
-  .admin-todo a,
-  .admin-complete,
-  .admin-stepper button
-):focus-visible {
+:is(.admin-sidebar nav a, .admin-todo a, .admin-stepper button):focus-visible {
   outline: 2px solid var(--fg);
   outline-offset: 2px;
 }
@@ -8644,8 +8655,7 @@ body .admin-shell .status-pill[data-tone="bad"] {
     justify-content: stretch;
   }
   .admin-order-actions > *,
-  .admin-invalid > *,
-  .admin-complete {
+  .admin-invalid > * {
     flex: 1 1 auto;
     justify-content: center;
     width: 100%;

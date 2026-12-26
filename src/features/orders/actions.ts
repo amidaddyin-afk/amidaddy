@@ -10,7 +10,12 @@ import {
   issueRefund,
   updateOrderFulfillment,
 } from "@/lib/orders";
-import { bookShipment, linkShipment, syncOrderShipment } from "@/lib/shipping";
+import {
+  bookShipment,
+  linkShipment,
+  syncOpenShipments,
+  syncOrderShipment,
+} from "@/lib/shipping";
 
 export type OrderActionState = { error?: string; message?: string };
 
@@ -224,6 +229,29 @@ export async function linkShipmentAction(
       error:
         error instanceof Error ? error.message : "Unable to start tracking.",
     };
+  }
+}
+
+/** The Orders page's sync button: every parcel still on its way, in one go. */
+export async function syncShipmentsAction(): Promise<OrderActionState> {
+  await requireAdminUser();
+  try {
+    const { synced, failed, completed } = await syncOpenShipments();
+    revalidatePath("/admin");
+    const done = completed
+      ? ` ${completed} delivered and marked completed.`
+      : "";
+    if (failed)
+      return {
+        error: `The courier did not answer for ${failed} of ${synced + failed} parcels. Try again in a minute.${done}`,
+      };
+    if (!synced) return { message: "No parcels are on their way." };
+    return {
+      message: `${synced} ${synced === 1 ? "parcel" : "parcels"} up to date.${done}`,
+    };
+  } catch (error) {
+    console.error("[shipping] admin sync failed:", error);
+    return { error: "Unable to sync courier status." };
   }
 }
 

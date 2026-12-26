@@ -12,7 +12,6 @@ import {
   Activity,
   BadgePercent,
   Boxes,
-  Check,
   ChartNoAxesCombined,
   ChevronLeft,
   ChevronRight,
@@ -22,10 +21,12 @@ import {
   MessageSquareQuote,
   Package,
   Phone,
+  RefreshCw,
   Settings,
   ShoppingBag,
   Star,
   TrendingUp,
+  Truck,
   Users,
 } from "lucide-react";
 import type { AdminOverview } from "@/lib/admin-data";
@@ -46,6 +47,7 @@ import {
   linkShipmentAction,
   closeUnpaidOrderAction,
   refundOrderAction,
+  syncShipmentsAction,
   updateFulfillmentAction,
 } from "@/features/orders/actions";
 import AdminInventory from "@/components/AdminInventory";
@@ -290,9 +292,14 @@ function Pagination({ pager, label }: { pager: Pager; label: string }) {
 
 type Couriers = AdminOverview["shippingProviders"];
 
-/** These two move the order on, which removes their own form from the card, so
+/** These actions move the order on, which removes their own form from the card, so
  *  the result is announced here rather than by a <Status> inside the form. */
-function useAnnounced(action: typeof closeUnpaidOrderAction) {
+function useAnnounced(
+  action: (
+    previous: AdminActionState,
+    formData: FormData,
+  ) => Promise<AdminActionState>,
+) {
   const [, run, pending] = useActionState(
     async (previous: AdminActionState, formData: FormData) => {
       const result = await action(previous, formData);
@@ -305,33 +312,9 @@ function useAnnounced(action: typeof closeUnpaidOrderAction) {
   return [run, pending] as const;
 }
 
-/** The one-click ending for an order: completed if paid, cancelled or invalid if not. */
-function CloseOrder({ order }: { order: AdminOrder }) {
-  const [complete, completing] = useAnnounced(updateFulfillmentAction);
+/** An unpaid order can only be cancelled or marked invalid. */
+function CloseUnpaidOrder({ order }: { order: AdminOrder }) {
   const [close, closing] = useAnnounced(closeUnpaidOrderAction);
-  if (
-    wasPaid(order.paymentStatus) &&
-    ["CONFIRMED", "PROCESSING", "SHIPPED"].includes(order.status)
-  )
-    return (
-      <form
-        action={complete}
-        onSubmit={(event) => {
-          if (
-            !window.confirm(
-              `Mark ${order.id} completed?\n\n${order.customerName} will be emailed that the order was delivered. This cannot be undone.`,
-            )
-          )
-            event.preventDefault();
-        }}
-      >
-        <input type="hidden" name="orderId" value={order.id} />
-        <input type="hidden" name="status" value="DELIVERED" />
-        <SubmitButton disabled={completing} className="admin-complete">
-          <Check size={15} aria-hidden="true" /> Mark completed
-        </SubmitButton>
-      </form>
-    );
   if (canCloseUnpaid(order.status, order.paymentStatus))
     return (
       <form
@@ -413,7 +396,8 @@ function OrderActions({
     linkShipmentAction,
     initial,
   );
-  // An unpaid order can only be cancelled or marked invalid.
+  const [complete, completing] = useAnnounced(updateFulfillmentAction);
+  // Unpaid orders are closed with the buttons on the card instead.
   const paid = wasPaid(order.paymentStatus);
   const canBook =
     paid &&
@@ -435,8 +419,9 @@ function OrderActions({
   const canRefund =
     Boolean(order.paymentId) && order.refundedPaise < order.totalPaise;
   const canCancel = paid && order.status === "CONFIRMED";
-  if (!(canBook || canLink || order.shipment || next || canRefund || canCancel))
-    return null;
+  const canComplete =
+    paid && ["CONFIRMED", "PROCESSING", "SHIPPED"].includes(order.status);
+  if (!(canLink || order.shipment || canRefund || canComplete)) return null;
   return (
     <details className="admin-details">
       <summary>More actions</summary>
@@ -535,9 +520,98 @@ function OrderActions({
           <Status state={cancellation} />
         </form>
       )}
+      {canComplete && (
+        <form
+          action={complete}
+          className="admin-form"
+          onSubmit={(event) => {
+            if (
+              !window.confirm(
+                `Mark ${order.id} completed?\n\n${order.customerName} will be emailed that the order was delivered. This cannot be undone.`,
+              )
+            )
+              event.preventDefault();
+          }}
+        >
+          <input type="hidden" name="orderId" value={order.id} />
+          <input type="hidden" name="status" value="DELIVERED" />
+          {order.shipment && (
+            <p className="admin-note">
+              This happens by itself once the courier reports it delivered.
+            </p>
+          )}
+          <SubmitButton disabled={completing} className="btn-ghost">
+            Mark completed
+          </SubmitButton>
+        </form>
+      )}
     </details>
   );
 }
+const indiaTime = (value: string) =>
+  new Date(value).toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Kolkata",
+  });
+
+const COURIER_STAGES: Record<string, { label: string; tone?: string }> = {
+  BOOKED: { label: "Pickup scheduled", tone: "warn" },
+  PICKED_UP: { label: "Picked up" },
+  IN_TRANSIT: { label: "In transit" },
+  OUT_FOR_DELIVERY: { label: "Out for delivery" },
+  DELIVERED: { label: "Delivered", tone: "ok" },
+  RETURNING: { label: "Coming back to you", tone: "bad" },
+  RETURNED: { label: "Returned to you", tone: "bad" },
+  LOST: { label: "Lost by courier", tone: "bad" },
+};
+
+/** Where the parcel is, from the last time the courier was asked. */
+function CourierStatus({
+  shipment,
+}: {
+  shipment: NonNullable<AdminOrder["shipment"]>;
+}) {
+  const stage = COURIER_STAGES[shipment.stage] ?? { label: shipment.stage };
+  const { latest, syncedAt } = shipment;
+  return (
+    <section className="admin-courier" aria-label="Courier status">
+      <Truck size={16} aria-hidden="true" />
+      <span className="status-pill" data-tone={stage.tone}>
+        {stage.label}
+      </span>
+      <p>
+        {latest ? (
+          <>
+            <strong>{latest.label}</strong>
+            <span>
+              <time dateTime={latest.at}>{indiaTime(latest.at)}</time>
+              {latest.location && ` · ${latest.location}`}
+            </span>
+          </>
+        ) : (
+          <span>No courier updates yet.</span>
+        )}
+      </p>
+      {syncedAt && <small>Checked {indiaTime(syncedAt)}</small>}
+    </section>
+  );
+}
+
+function SyncCouriers() {
+  const [sync, syncing] = useAnnounced(syncShipmentsAction);
+  return (
+    <form action={sync}>
+      <SubmitButton
+        disabled={syncing}
+        className="btn-ghost inline-flex items-center gap-2"
+      >
+        <RefreshCw size={15} aria-hidden="true" /> Sync courier status
+      </SubmitButton>
+    </form>
+  );
+}
+
 function OrderCard({
   order,
   couriers,
@@ -557,12 +631,7 @@ function OrderCard({
         <div>
           <span className="admin-order-label">Order</span>
           <strong>{order.id}</strong>
-          <time dateTime={order.createdAt}>
-            {new Date(order.createdAt).toLocaleString("en-IN", {
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}
-          </time>
+          <time dateTime={order.createdAt}>{indiaTime(order.createdAt)}</time>
         </div>
         <div className="admin-order-summary">
           <span className="status-pill" data-tone={ORDER_VIEW_TONES[view]}>
@@ -621,6 +690,8 @@ function OrderCard({
         </section>
       </div>
 
+      {order.shipment && <CourierStatus shipment={order.shipment} />}
+
       <footer>
         <div className="admin-order-meta">
           {order.cancellationReason && <span>{order.cancellationReason}</span>}
@@ -629,12 +700,9 @@ function OrderCard({
           {order.trackingNumber && (
             <span>Tracking: {order.trackingNumber}</span>
           )}
-          {order.shipment && (
-            <span>Shipment: {order.shipment.stage.replaceAll("_", " ")}</span>
-          )}
         </div>
         <div className="admin-order-actions">
-          <CloseOrder order={order} />
+          <CloseUnpaidOrder order={order} />
           <OrderActions order={order} couriers={couriers} />
         </div>
       </footer>
@@ -832,6 +900,7 @@ export default function AdminPortal({ overview }: { overview: AdminOverview }) {
                 placeholder="Search order, customer, phone or address"
                 aria-label="Search orders"
               />
+              <SyncCouriers />
             </div>
             <div
               className="admin-status-filter"

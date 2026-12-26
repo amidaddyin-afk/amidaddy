@@ -190,10 +190,11 @@ export async function autoBookShipment(orderId: string) {
   }
 }
 
-/** Pulls the courier's full history and moves the order along with it. */
+/** Pulls the courier's full history and moves the order along with it. Returns
+ *  whether this completed the order. */
 async function syncShipment(shipment: ShipmentRow, notify = true) {
   const provider = providers[shipment.provider];
-  if (!provider) return;
+  if (!provider) return false;
   const events = await provider.track(shipment.awb);
   const stage = currentStage(events, shipment.stage);
   await transaction(async (client) => {
@@ -217,7 +218,7 @@ async function syncShipment(shipment: ShipmentRow, notify = true) {
   });
 
   const next = orderStatusForStage(stage);
-  if (!next) return;
+  if (!next) return false;
   const pickedAt = events
     .filter((event) => event.stage && event.stage !== "BOOKED")
     .map((event) => event.occurredAt)
@@ -246,6 +247,7 @@ async function syncShipment(shipment: ShipmentRow, notify = true) {
       shipment.order_id,
       next === "DELIVERED" ? "order-delivered" : "order-shipped",
     );
+  return Boolean(rowCount) && next === "DELIVERED";
 }
 
 export async function syncShipmentByAwb(providerId: string, awb: string) {
@@ -262,19 +264,38 @@ export async function syncOrderShipment(orderId: string) {
   if (shipment) await syncShipment(shipment);
 }
 
-/** Courier callbacks are not retried, so the daily cron catches any we missed. */
+const SYNC_AT_ONCE = 5;
+
+/**
+ * Courier callbacks are not retried, so the daily cron and the admin's sync
+ * button catch any we missed. A delivered parcel whose order is still open is
+ * included: its last sync stopped before the order was completed.
+ */
 export async function syncOpenShipments() {
   const { rows } = await db().query<ShipmentRow>(
-    "select * from public.shipments where stage <> all($1::text[]) order by synced_at asc nulls first limit 200",
+    `select s.* from public.shipments s join public.orders o on o.id=s.order_id
+      where s.stage <> all($1::text[])
+         or (s.stage='DELIVERED' and o.status in ('CONFIRMED','PROCESSING','SHIPPED'))
+      order by s.synced_at asc nulls first limit 200`,
     [TERMINAL_STAGES],
   );
-  let synced = 0;
-  for (const shipment of rows)
-    await syncShipment(shipment).then(
-      () => synced++,
-      (error) => console.error("[shipping] sync failed:", shipment.awb, error),
+  const result = { synced: 0, failed: 0, completed: 0 };
+  for (let start = 0; start < rows.length; start += SYNC_AT_ONCE)
+    await Promise.all(
+      rows.slice(start, start + SYNC_AT_ONCE).map((shipment) =>
+        syncShipment(shipment).then(
+          (completed) => {
+            result.synced++;
+            if (completed) result.completed++;
+          },
+          (error) => {
+            result.failed++;
+            console.error("[shipping] sync failed:", shipment.awb, error);
+          },
+        ),
+      ),
     );
-  return synced;
+  return result;
 }
 
 /** Cancels a booking that has not been picked up yet. Throws once the parcel

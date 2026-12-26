@@ -95,7 +95,15 @@ export interface OrderRecord {
   lines: OrderLine[];
   refundedPaise: number;
   /** The live courier shipment, if the order is tracked. */
-  shipment: { provider: string; awb: string; stage: string } | null;
+  shipment: {
+    provider: string;
+    awb: string;
+    stage: string;
+    /** When we last asked the courier. */
+    syncedAt: string | null;
+    /** The courier's newest update. */
+    latest: { label: string; at: string; location: string | null } | null;
+  } | null;
 }
 
 type CheckoutInput = {
@@ -166,7 +174,14 @@ async function mapOrder(
   );
   const shipment = (
     await client.query(
-      "select provider,awb,stage from public.shipments where order_id=$1 and stage<>'CANCELLED' order by created_at desc limit 1",
+      `select s.provider,s.awb,s.stage,s.synced_at,e.label,e.occurred_at,e.location
+         from public.shipments s
+         left join lateral (
+           select label,occurred_at,location from public.shipment_events
+            where shipment_id=s.id order by occurred_at desc,id desc limit 1
+         ) e on true
+        where s.order_id=$1 and s.stage<>'CANCELLED'
+        order by s.created_at desc limit 1`,
       [row.id],
     )
   ).rows[0];
@@ -212,6 +227,14 @@ async function mapOrder(
           provider: String(shipment.provider),
           awb: String(shipment.awb),
           stage: String(shipment.stage),
+          syncedAt: date(shipment.synced_at),
+          latest: shipment.occurred_at
+            ? {
+                label: String(shipment.label),
+                at: date(shipment.occurred_at)!,
+                location: shipment.location ? String(shipment.location) : null,
+              }
+            : null,
         }
       : null,
   };
