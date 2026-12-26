@@ -93,58 +93,89 @@ export async function toggleCouponAction(formData: FormData) {
   revalidatePath("/admin");
 }
 
-export async function adjustVariantStockAction(
+const stockChanges = z
+  .array(
+    z.object({
+      variantId: z.string().uuid(),
+      /** The count the admin was looking at. */
+      from: z.number().int(),
+      to: z
+        .number()
+        .int("Stock must be a whole number.")
+        .min(0, "Stock cannot be below zero.")
+        .max(100_000),
+    }),
+  )
+  .min(1, "Change a count first.")
+  .max(500);
+
+/** Set new stock counts for one or more sizes, all of them or none. */
+export async function updateStockAction(
   _: AdminActionState,
   formData: FormData,
 ): Promise<AdminActionState> {
   try {
     const { user } = await admin();
-    const parsed = z
-      .object({
-        variantId: z.string().uuid(),
-        quantity: z.coerce
-          .number()
-          .int()
-          .min(-10000)
-          .max(10000)
-          .refine((value) => value !== 0),
-        reason: z.string().trim().min(3).max(200),
-      })
-      .safeParse(Object.fromEntries(formData));
+    const reason = z
+      .string()
+      .trim()
+      .min(3)
+      .max(200)
+      .safeParse(formData.get("reason"));
+    if (!reason.success) return { error: "Choose a reason." };
+    const parsed = stockChanges.safeParse(
+      JSON.parse(String(formData.get("changes") ?? "[]")),
+    );
     if (!parsed.success)
-      return {
-        error: parsed.error.issues[0]?.message ?? "Invalid stock adjustment.",
-      };
+      return { error: parsed.error.issues[0]?.message ?? "Invalid stock." };
+    // Same lock order as checkout, so the two cannot deadlock.
+    const changes = parsed.data.sort((a, b) =>
+      a.variantId < b.variantId ? -1 : 1,
+    );
     await transaction(async (client) => {
-      const result = await client.query(
-        "update public.product_variants set stock=stock+$2,updated_at=now() where id=$1 and stock+$2>=reserved and stock+$2>=0 returning product_id",
-        [parsed.data.variantId, parsed.data.quantity],
-      );
-      if (!result.rowCount)
-        throw new Error(
-          "Adjustment would reduce stock below reserved inventory.",
+      for (const { variantId, from, to } of changes) {
+        const { rows } = await client.query(
+          "select pv.product_id,pv.name,pv.stock,pv.reserved,p.name product_name from public.product_variants pv join public.products p on p.id=pv.product_id where pv.id=$1 for update of pv",
+          [variantId],
         );
-      await client.query(
-        "insert into public.inventory_movements(product_id,type,quantity,reason,actor_id) values($1,'ADJUSTMENT',$2,$3,$4)",
-        [
-          result.rows[0].product_id,
-          parsed.data.quantity,
-          parsed.data.reason,
-          user.id,
-        ],
-      );
-      await appendAuditEvent(client, user.id, "inventory.adjusted", {
-        variantId: parsed.data.variantId,
-        quantity: parsed.data.quantity,
-      });
+        const row = rows[0];
+        if (!row) throw new Error("One of these sizes no longer exists.");
+        const label = `${row.product_name} ${row.name}`;
+        // A sale since the page loaded would be silently undone otherwise.
+        if (Number(row.stock) !== from)
+          throw new Error(
+            `${label} changed from ${from} to ${row.stock} while you were editing. Nothing was saved. Check the count and save again.`,
+          );
+        if (to < Number(row.reserved))
+          throw new Error(
+            `${label} has ${row.reserved} held for shoppers at checkout, so it cannot go below that.`,
+          );
+        await client.query(
+          "update public.product_variants set stock=$2,updated_at=now() where id=$1",
+          [variantId, to],
+        );
+        await client.query(
+          "insert into public.inventory_movements(product_id,type,quantity,reason,actor_id) values($1,'ADJUSTMENT',$2,$3,$4)",
+          [row.product_id, to - from, reason.data, user.id],
+        );
+        await appendAuditEvent(client, user.id, "inventory.adjusted", {
+          variantId,
+          quantity: to - from,
+          reason: reason.data,
+        });
+      }
     });
     revalidatePath("/admin");
     // Availability is rendered on the cached storefront pages.
     revalidateStorefront();
-    return { message: "Stock updated." };
-  } catch (error) {
     return {
-      error: error instanceof Error ? error.message : "Unable to adjust stock.",
+      message: `Stock saved for ${changes.length} ${changes.length === 1 ? "size" : "sizes"}.`,
+    };
+  } catch (error) {
+    // Bring the page up to date, so saving again compares with today's count.
+    revalidatePath("/admin");
+    return {
+      error: error instanceof Error ? error.message : "Unable to save stock.",
     };
   }
 }

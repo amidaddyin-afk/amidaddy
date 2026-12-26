@@ -7,6 +7,7 @@ import {
   cancelOrder,
   getCustomerOrder,
   issueRefund,
+  markOrderInvalid,
   updateOrderFulfillment,
 } from "@/lib/orders";
 import { bookShipment, linkShipment, syncOrderShipment } from "@/lib/shipping";
@@ -68,6 +69,30 @@ export async function cancelAdminOrderAction(
     return {
       error:
         error instanceof Error ? error.message : "Unable to cancel the order.",
+    };
+  }
+}
+
+export async function markOrderInvalidAction(
+  _: OrderActionState,
+  formData: FormData,
+): Promise<OrderActionState> {
+  const { user } = await requireAdminUser();
+  const parsed = z
+    .object({
+      orderId: z.string().min(8).max(80),
+      reason: z.string().trim().min(3).max(200),
+    })
+    .safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Choose why the order is invalid." };
+  try {
+    await markOrderInvalid(parsed.data.orderId, parsed.data.reason, user.id);
+    revalidatePath("/admin");
+    return { message: "Order marked invalid." };
+  } catch (error) {
+    return {
+      error:
+        error instanceof Error ? error.message : "Unable to update the order.",
     };
   }
 }

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  canMarkInvalid,
+  INVALID_ORDER_PREFIX,
+  isInvalidOrder,
   comboDiscountPaise,
   comboBundlePaise,
   couponBasePaise,
@@ -48,6 +51,40 @@ test("fulfillment only moves forward through the supported timeline", () => {
   assert.equal(isFulfillmentTransitionAllowed("PROCESSING", "SHIPPED"), true);
   assert.equal(isFulfillmentTransitionAllowed("SHIPPED", "DELIVERED"), true);
   assert.equal(isFulfillmentTransitionAllowed("CONFIRMED", "SHIPPED"), false);
+});
+
+test("a paid order can be completed from any step, an unpaid or closed one never", () => {
+  for (const from of ["CONFIRMED", "PROCESSING", "SHIPPED"])
+    assert.equal(isFulfillmentTransitionAllowed(from, "DELIVERED"), true, from);
+  for (const from of ["PAYMENT_PENDING", "EXPIRED", "CANCELLED", "DELIVERED"])
+    assert.equal(
+      isFulfillmentTransitionAllowed(from, "DELIVERED"),
+      false,
+      from,
+    );
+});
+
+test("only unpaid orders can be marked invalid", () => {
+  assert.equal(canMarkInvalid("PAYMENT_PENDING", "UNPAID"), true);
+  assert.equal(canMarkInvalid("EXPIRED", "FAILED"), true);
+  // Paid after it expired: the customer is owed a refund.
+  assert.equal(canMarkInvalid("EXPIRED", "PAID"), false);
+  for (const status of ["CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"])
+    assert.equal(canMarkInvalid(status, "PAID"), false, status);
+});
+
+test("an invalid order that gets paid later stops showing as invalid", () => {
+  const order = {
+    status: "CANCELLED",
+    paymentStatus: "FAILED",
+    cancellationReason: `${INVALID_ORDER_PREFIX}Test order`,
+  };
+  assert.equal(isInvalidOrder(order), true);
+  assert.equal(isInvalidOrder({ ...order, paymentStatus: "PAID" }), false);
+  assert.equal(
+    isInvalidOrder({ ...order, cancellationReason: "Changed my mind" }),
+    false,
+  );
 });
 
 test("remaining refundable amount cannot be negative", () => {

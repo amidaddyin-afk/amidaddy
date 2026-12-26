@@ -215,7 +215,7 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     metrics: {
       netRevenuePaise: gross - refundsPaise,
       refundsPaise,
-      orderCount: orders.length,
+      orderCount: paid.length,
       averageOrderPaise: paid.length ? Math.round(gross / paid.length) : 0,
       customerCount: profiles.rows.filter((row) => row.role === "CUSTOMER")
         .length,

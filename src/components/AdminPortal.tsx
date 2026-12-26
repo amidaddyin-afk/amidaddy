@@ -1,12 +1,19 @@
 "use client";
 
-import { useActionState, useEffect, useState, type ReactNode } from "react";
+import {
+  useActionState,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import {
   Activity,
   BadgePercent,
   Boxes,
+  Check,
   ChartNoAxesCombined,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -23,9 +30,9 @@ import {
 } from "lucide-react";
 import type { AdminOverview } from "@/lib/admin-data";
 import type { OrderStatus } from "@/lib/orders";
+import { canMarkInvalid, isInvalidOrder } from "@/lib/commerce";
 import { formatInr } from "@/lib/money";
 import {
-  adjustVariantStockAction,
   createCouponAction,
   moderateReviewAction,
   toggleCouponAction,
@@ -37,27 +44,82 @@ import {
   bookShipmentAction,
   cancelAdminOrderAction,
   linkShipmentAction,
+  markOrderInvalidAction,
   refundOrderAction,
   updateFulfillmentAction,
 } from "@/features/orders/actions";
+import AdminInventory from "@/components/AdminInventory";
 import CatalogManager from "@/components/CatalogManager";
 import { SubmitButton, Toaster, toast } from "@/components/AdminFeedback";
 import IndiaTrafficMap from "@/components/IndiaTrafficMap";
 
 const initial: AdminActionState = {};
-const sections = [
-  ["Overview", ChartNoAxesCombined],
-  ["Orders", ShoppingBag],
-  ["Products", Boxes],
-  ["Inventory", Boxes],
-  ["Customers", Users],
-  ["Traffic", MapPin],
-  ["Leads", TrendingUp],
-  ["Reviews", MessageSquareQuote],
-  ["Coupons", BadgePercent],
-  ["Activity", Activity],
-  ["Settings", Settings],
+/** Sidebar, grouped by how often each page is needed. */
+const NAV = [
+  [
+    "Daily",
+    [
+      ["overview", "Overview", ChartNoAxesCombined],
+      ["orders", "Orders", ShoppingBag],
+      ["inventory", "Inventory", Package],
+    ],
+  ],
+  [
+    "Shop",
+    [
+      ["products", "Products", Boxes],
+      ["coupons", "Coupons", BadgePercent],
+      ["reviews", "Reviews", MessageSquareQuote],
+    ],
+  ],
+  [
+    "Audience",
+    [
+      ["customers", "Customers", Users],
+      ["leads", "Leads", TrendingUp],
+      ["traffic", "Traffic", MapPin],
+    ],
+  ],
+  [
+    "System",
+    [
+      ["activity", "Activity", Activity],
+      ["settings", "Settings", Settings],
+    ],
+  ],
 ] as const;
+type SectionId = (typeof NAV)[number][1][number][0];
+const SECTION_IDS: readonly string[] = NAV.flatMap(([, items]) =>
+  items.map(([id]) => id),
+);
+
+function subscribeToHash(notify: () => void) {
+  window.addEventListener("hashchange", notify);
+  window.addEventListener("popstate", notify);
+  return () => {
+    window.removeEventListener("hashchange", notify);
+    window.removeEventListener("popstate", notify);
+  };
+}
+/** Follow a #section link. Through pushState, because Next.js tracks that: after
+ *  a plain hash jump it does not know the hash and drops it on the next save. */
+function openSection(event: MouseEvent<HTMLAnchorElement>) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+  event.preventDefault();
+  window.history.pushState(null, "", event.currentTarget.hash);
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+}
+/** The open section lives in the address (/admin#orders), so reload, back and
+ *  bookmarks all return to it. */
+function useSection() {
+  const hash = useSyncExternalStore(
+    subscribeToHash,
+    () => window.location.hash.slice(1),
+    () => "",
+  );
+  return (SECTION_IDS.includes(hash) ? hash : "overview") as SectionId;
+}
+
 function Status({ state }: { state: AdminActionState }) {
   // A new state object arrives once per completed submission.
   useEffect(() => {
@@ -75,55 +137,70 @@ function Status({ state }: { state: AdminActionState }) {
     </>
   );
 }
-/** A portal section that folds away. Open by default; the native <details>
- *  keeps it keyboard- and screen-reader-friendly with no extra state. */
+/** One page of the portal. Closed pages stay mounted, so a half-filled form
+ *  survives a look at another page. */
 function AdminSection({
   id,
+  open,
   eyebrow,
   title,
   children,
 }: {
-  id: string;
+  id: SectionId;
+  open: SectionId;
   eyebrow: string;
   title: string;
   children: ReactNode;
 }) {
   return (
-    <section id={id}>
-      <details open className="admin-section">
-        <summary>
-          <span>
-            <span className="eyebrow">{eyebrow}</span>
-            <h2>{title}</h2>
-          </span>
-          <ChevronDown size={20} aria-hidden="true" className="admin-chevron" />
-        </summary>
-        <div className="admin-section-body">{children}</div>
-      </details>
+    <section id={id} hidden={id !== open} className="admin-page">
+      <header className="admin-page-heading">
+        <span className="eyebrow">{eyebrow}</span>
+        <h2>{title}</h2>
+      </header>
+      {children}
     </section>
   );
 }
 
+type AdminOrder = AdminOverview["orders"][number];
+type OrderView = OrderStatus | "INVALID";
+const orderView = (order: AdminOrder): OrderView =>
+  isInvalidOrder(order) ? "INVALID" : order.status;
+
 /** Fulfilment order, so the filter row reads left to right like an order's
  *  life. CONFIRMED is set only once Razorpay confirms payment. */
-const ORDER_STATUSES = [
+const ORDER_VIEWS = [
   "CONFIRMED",
   "PROCESSING",
   "SHIPPED",
   "DELIVERED",
   "PAYMENT_PENDING",
-  "CANCELLED",
   "EXPIRED",
-] as const satisfies readonly OrderStatus[];
-const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  "CANCELLED",
+  "INVALID",
+] as const satisfies readonly OrderView[];
+const ORDER_VIEW_LABELS: Record<OrderView, string> = {
   CONFIRMED: "Paid · to pack",
   PROCESSING: "Processing",
   SHIPPED: "Shipped",
-  DELIVERED: "Delivered",
+  DELIVERED: "Completed",
   PAYMENT_PENDING: "Awaiting payment",
+  EXPIRED: "Expired · unpaid",
   CANCELLED: "Cancelled",
-  EXPIRED: "Expired",
+  INVALID: "Invalid",
 };
+const ORDER_VIEW_TONES: Partial<Record<OrderView, string>> = {
+  CONFIRMED: "warn",
+  PROCESSING: "warn",
+  DELIVERED: "ok",
+};
+const INVALID_REASONS = [
+  "Test order",
+  "Fake or spam",
+  "Duplicate order",
+  "Customer never paid",
+];
 
 const PAGE_SIZES = [10, 20, 30] as const;
 
@@ -210,28 +287,80 @@ function Pagination({ pager, label }: { pager: Pager; label: string }) {
   );
 }
 
-/** Open or fold every section at once. */
-function setAllSections(open: boolean) {
-  document
-    .querySelectorAll<HTMLDetailsElement>(".admin-section")
-    .forEach((details) => (details.open = open));
-}
-/** The sidebar opens the section it jumps to, so a link never lands on a
- *  folded heading. */
-function openSection(id: string) {
-  const details = document.querySelector<HTMLDetailsElement>(
-    `#${id} > .admin-section`,
+type Couriers = AdminOverview["shippingProviders"];
+
+/** These two move the order on, which removes their own form from the card, so
+ *  the result is announced here rather than by a <Status> inside the form. */
+function useAnnounced(action: typeof markOrderInvalidAction) {
+  const [, run, pending] = useActionState(
+    async (previous: AdminActionState, formData: FormData) => {
+      const result = await action(previous, formData);
+      if (result.error) toast(result.error, "error");
+      else if (result.message) toast(result.message);
+      return result;
+    },
+    initial,
   );
-  if (details) details.open = true;
+  return [run, pending] as const;
 }
 
-type Couriers = AdminOverview["shippingProviders"];
+/** The one-click ending for an order: completed if paid, invalid if not. */
+function CloseOrder({ order }: { order: AdminOrder }) {
+  const [complete, completing] = useAnnounced(updateFulfillmentAction);
+  const [invalidate, invalidating] = useAnnounced(markOrderInvalidAction);
+  if (["CONFIRMED", "PROCESSING", "SHIPPED"].includes(order.status))
+    return (
+      <form
+        action={complete}
+        onSubmit={(event) => {
+          if (
+            !window.confirm(
+              `Mark ${order.id} completed?\n\n${order.customerName} will be emailed that the order was delivered. This cannot be undone.`,
+            )
+          )
+            event.preventDefault();
+        }}
+      >
+        <input type="hidden" name="orderId" value={order.id} />
+        <input type="hidden" name="status" value="DELIVERED" />
+        <SubmitButton disabled={completing} className="admin-complete">
+          <Check size={15} aria-hidden="true" /> Mark completed
+        </SubmitButton>
+      </form>
+    );
+  if (canMarkInvalid(order.status, order.paymentStatus))
+    return (
+      <form
+        action={invalidate}
+        className="admin-invalid"
+        onSubmit={(event) => {
+          if (
+            !window.confirm(
+              `Mark ${order.id} invalid?\n\nAny bottles held for it go back on sale. The customer is not emailed. This cannot be undone.`,
+            )
+          )
+            event.preventDefault();
+        }}
+      >
+        <input type="hidden" name="orderId" value={order.id} />
+        <select name="reason" aria-label="Why is this order invalid?">
+          {INVALID_REASONS.map((reason) => (
+            <option key={reason}>{reason}</option>
+          ))}
+        </select>
+        <SubmitButton disabled={invalidating} className="btn-ghost">
+          Mark invalid
+        </SubmitButton>
+      </form>
+    );
+  return null;
+}
 
 function OrderActions({
   order,
   couriers,
 }: {
-  order: AdminOverview["orders"][number];
+  order: AdminOrder;
   couriers: Couriers;
 }) {
   const [fulfillment, fulfillmentAction, fulfillmentPending] = useActionState(
@@ -267,12 +396,16 @@ function OrderActions({
       ? "PROCESSING"
       : order.status === "PROCESSING"
         ? "SHIPPED"
-        : order.status === "SHIPPED"
-          ? "DELIVERED"
-          : null;
+        : null;
+  const canRefund =
+    Boolean(order.paymentId) && order.refundedPaise < order.totalPaise;
+  // Unpaid orders are closed with "Mark invalid" instead.
+  const canCancel = order.status === "CONFIRMED";
+  if (!(canBook || canLink || order.shipment || next || canRefund || canCancel))
+    return null;
   return (
     <details className="admin-details">
-      <summary>Manage</summary>
+      <summary>More actions</summary>
       {canBook && (
         <form action={bookAction} className="admin-form">
           <input type="hidden" name="orderId" value={order.id} />
@@ -334,7 +467,7 @@ function OrderActions({
           <Status state={fulfillment} />
         </form>
       )}
-      {order.paymentId && order.refundedPaise < order.totalPaise && (
+      {canRefund && (
         <form action={refundAction} className="admin-form">
           <input type="hidden" name="orderId" value={order.id} />
           <input
@@ -358,12 +491,12 @@ function OrderActions({
           <Status state={refund} />
         </form>
       )}
-      {["PAYMENT_PENDING", "CONFIRMED"].includes(order.status) && (
+      {canCancel && (
         <form action={cancelAction} className="admin-form">
           <input type="hidden" name="orderId" value={order.id} />
           <input name="reason" placeholder="Cancellation reason" required />
           <SubmitButton disabled={cancelPending} className="btn-ghost">
-            Cancel order
+            Cancel and refund
           </SubmitButton>
           <Status state={cancellation} />
         </form>
@@ -371,43 +504,17 @@ function OrderActions({
     </details>
   );
 }
-function InventoryForm({ item }: { item: AdminOverview["inventory"][number] }) {
-  const [state, action, pending] = useActionState(
-    adjustVariantStockAction,
-    initial,
-  );
-  return (
-    <form action={action} className="inventory-row">
-      <input type="hidden" name="variantId" value={item.id} />
-      <div>
-        <strong>
-          {item.productName} · {item.name}
-        </strong>
-        <span>
-          {item.sku} · {item.stock - item.reserved} available ({item.reserved}{" "}
-          reserved)
-        </span>
-      </div>
-      <input name="quantity" type="number" placeholder="± qty" required />
-      <input name="reason" placeholder="Reason" required />
-      <SubmitButton disabled={pending} className="btn-ghost">
-        Adjust
-      </SubmitButton>
-      <Status state={state} />
-    </form>
-  );
-}
-
 function OrderCard({
   order,
   couriers,
 }: {
-  order: AdminOverview["orders"][number];
+  order: AdminOrder;
   couriers: Couriers;
 }) {
   const locality = [order.city, order.state, order.postalCode]
     .filter(Boolean)
     .join(", ");
+  const view = orderView(order);
   const itemCount = order.lines.reduce((sum, line) => sum + line.qty, 0);
 
   return (
@@ -424,8 +531,8 @@ function OrderCard({
           </time>
         </div>
         <div className="admin-order-summary">
-          <span className="status-pill">
-            {ORDER_STATUS_LABELS[order.status]}
+          <span className="status-pill" data-tone={ORDER_VIEW_TONES[view]}>
+            {ORDER_VIEW_LABELS[view]}
           </span>
           <strong>{formatInr(order.totalPaise)}</strong>
           <span>{order.paymentStatus.replaceAll("_", " ")}</span>
@@ -482,6 +589,7 @@ function OrderCard({
 
       <footer>
         <div className="admin-order-meta">
+          {order.cancellationReason && <span>{order.cancellationReason}</span>}
           {order.couponCode && <span>Coupon: {order.couponCode}</span>}
           {order.courierName && <span>Courier: {order.courierName}</span>}
           {order.trackingNumber && (
@@ -491,13 +599,20 @@ function OrderCard({
             <span>Shipment: {order.shipment.stage.replaceAll("_", " ")}</span>
           )}
         </div>
-        <OrderActions order={order} couriers={couriers} />
+        <div className="admin-order-actions">
+          <CloseOrder order={order} />
+          <OrderActions order={order} couriers={couriers} />
+        </div>
       </footer>
     </article>
   );
 }
 
 export default function AdminPortal({ overview }: { overview: AdminOverview }) {
+  const section = useSection();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [section]);
   const [coupon, couponAction, couponPending] = useActionState(
     createCouponAction,
     initial,
@@ -507,7 +622,7 @@ export default function AdminPortal({ overview }: { overview: AdminOverview }) {
     initial,
   );
   const [orderSearch, setOrderSearch] = useState("");
-  const [orderStatus, setOrderStatus] = useState<OrderStatus | "ALL">("ALL");
+  const [orderStatus, setOrderStatus] = useState<OrderView | "ALL">("ALL");
   const searchedOrders = overview.orders.filter((order) =>
     `${order.id} ${order.email} ${order.customerName} ${order.phone} ${order.address} ${order.city ?? ""} ${order.state ?? ""} ${order.postalCode ?? ""}`
       .toLowerCase()
@@ -516,15 +631,50 @@ export default function AdminPortal({ overview }: { overview: AdminOverview }) {
   const visibleOrders =
     orderStatus === "ALL"
       ? searchedOrders
-      : searchedOrders.filter((order) => order.status === orderStatus);
+      : searchedOrders.filter((order) => orderView(order) === orderStatus);
   const statusCounts = new Map<string, number>();
   for (const order of searchedOrders)
-    statusCounts.set(order.status, (statusCounts.get(order.status) ?? 0) + 1);
+    statusCounts.set(
+      orderView(order),
+      (statusCounts.get(orderView(order)) ?? 0) + 1,
+    );
+  const countOf = (status: OrderStatus) =>
+    overview.orders.filter((order) => order.status === status).length;
+  const lowStock = overview.metrics.lowStockCount;
+  const badges: Partial<Record<SectionId, number>> = {
+    orders: countOf("CONFIRMED"),
+    inventory: lowStock,
+  };
+  const todo: Array<{
+    label: string;
+    count: number;
+    href: `#${SectionId}`;
+    status?: OrderStatus;
+  }> = [
+    {
+      label: "Paid, waiting to be packed",
+      count: countOf("CONFIRMED"),
+      href: "#orders",
+      status: "CONFIRMED",
+    },
+    {
+      label: "Being prepared",
+      count: countOf("PROCESSING"),
+      href: "#orders",
+      status: "PROCESSING",
+    },
+    {
+      label: "Shipped, not completed",
+      count: countOf("SHIPPED"),
+      href: "#orders",
+      status: "SHIPPED",
+    },
+    { label: "Low or sold out", count: lowStock, href: "#inventory" },
+  ];
   const cards = [
     ["Net revenue", formatInr(overview.metrics.netRevenuePaise)],
-    ["Orders", String(overview.metrics.orderCount)],
+    ["Paid orders", String(overview.metrics.orderCount)],
     ["Average order", formatInr(overview.metrics.averageOrderPaise)],
-    ["Low stock", String(overview.metrics.lowStockCount)],
     ["Potential customers", String(overview.metrics.potentialCustomers)],
   ];
   const [leadSearch, setLeadSearch] = useState("");
@@ -553,7 +703,6 @@ export default function AdminPortal({ overview }: { overview: AdminOverview }) {
     REPEAT_CUSTOMER: "Repeat customer",
   };
   const orderPages = usePaged(visibleOrders);
-  const inventoryPages = usePaged(overview.inventory);
   const customerPages = usePaged(overview.customers);
   const leadPages = usePaged(visibleLeads);
   const reviewPages = usePaged(overview.reviews);
@@ -572,46 +721,58 @@ export default function AdminPortal({ overview }: { overview: AdminOverview }) {
       <Toaster />
       <div className="admin-layout">
         <aside className="admin-sidebar">
-          <p className="eyebrow px-3 pb-5">Store control</p>
-          <nav className="grid gap-1">
-            {sections.map(([label, Icon]) => (
-              <a
-                key={label}
-                href={`#${label.toLowerCase()}`}
-                onClick={() => openSection(label.toLowerCase())}
-              >
-                <Icon size={15} />
-                {label}
-              </a>
+          <nav aria-label="Admin">
+            {NAV.map(([group, items]) => (
+              <div key={group}>
+                <p>{group}</p>
+                {items.map(([id, label, Icon]) => (
+                  <a
+                    key={id}
+                    href={`#${id}`}
+                    onClick={openSection}
+                    aria-current={section === id ? "page" : undefined}
+                  >
+                    <Icon size={15} aria-hidden="true" />
+                    {label}
+                    {Boolean(badges[id]) && (
+                      <span aria-label={`${badges[id]} need attention`}>
+                        {badges[id]}
+                      </span>
+                    )}
+                  </a>
+                ))}
+              </div>
             ))}
           </nav>
         </aside>
         <div className="min-w-0">
-          <div className="admin-intro">
-            <div>
-              <p className="eyebrow">Operations</p>
-              <h1 className="display-title admin-title mt-3">
-                The control room.
-              </h1>
+          <h1 className="sr-only">Admin portal</h1>
+          <AdminSection
+            id="overview"
+            open={section}
+            eyebrow="At a glance"
+            title="Overview"
+          >
+            <div className="admin-todo">
+              {todo.map(({ label, count, href, status }) => (
+                <a
+                  key={label}
+                  href={href}
+                  data-empty={!count || undefined}
+                  onClick={(event) => {
+                    openSection(event);
+                    if (!status) return;
+                    setOrderSearch("");
+                    setOrderStatus(status);
+                    orderPages.pager.setPage(0);
+                  }}
+                >
+                  <strong>{count}</strong>
+                  <span>{label}</span>
+                  <ChevronRight size={16} aria-hidden="true" />
+                </a>
+              ))}
             </div>
-            <div className="admin-intro-actions">
-              <button
-                type="button"
-                className="btn-ghost"
-                onClick={() => setAllSections(true)}
-              >
-                Expand all
-              </button>
-              <button
-                type="button"
-                className="btn-ghost"
-                onClick={() => setAllSections(false)}
-              >
-                Collapse all
-              </button>
-            </div>
-          </div>
-          <AdminSection id="overview" eyebrow="At a glance" title="Overview">
             <div className="admin-cards">
               {cards.map(([label, value]) => (
                 <article key={label}>
@@ -621,7 +782,12 @@ export default function AdminPortal({ overview }: { overview: AdminOverview }) {
               ))}
             </div>
           </AdminSection>
-          <AdminSection id="orders" eyebrow="Fulfillment" title="Orders">
+          <AdminSection
+            id="orders"
+            open={section}
+            eyebrow="Fulfillment"
+            title="Orders"
+          >
             <div className="admin-heading">
               <input
                 value={orderSearch}
@@ -638,7 +804,7 @@ export default function AdminPortal({ overview }: { overview: AdminOverview }) {
               role="group"
               aria-label="Filter orders by status"
             >
-              {(["ALL", ...ORDER_STATUSES] as const).map((status) => {
+              {(["ALL", ...ORDER_VIEWS] as const).map((status) => {
                 const count =
                   status === "ALL"
                     ? searchedOrders.length
@@ -657,7 +823,7 @@ export default function AdminPortal({ overview }: { overview: AdminOverview }) {
                       orderPages.pager.setPage(0);
                     }}
                   >
-                    {status === "ALL" ? "All" : ORDER_STATUS_LABELS[status]}
+                    {status === "ALL" ? "All" : ORDER_VIEW_LABELS[status]}
                     <span>{count}</span>
                   </button>
                 );
@@ -677,19 +843,25 @@ export default function AdminPortal({ overview }: { overview: AdminOverview }) {
             </div>
             <Pagination pager={orderPages.pager} label="Orders" />
           </AdminSection>
-          <AdminSection id="products" eyebrow="Catalog" title="Products">
+          <AdminSection
+            id="products"
+            open={section}
+            eyebrow="Catalog"
+            title="Products"
+          >
             <CatalogManager products={overview.products} />
           </AdminSection>
-          <AdminSection id="inventory" eyebrow="Stock ledger" title="Inventory">
-            <div className="mt-5 grid gap-3">
-              {inventoryPages.rows.map((item) => (
-                <InventoryForm key={item.id} item={item} />
-              ))}
-            </div>
-            <Pagination pager={inventoryPages.pager} label="Inventory" />
+          <AdminSection
+            id="inventory"
+            open={section}
+            eyebrow="Stock ledger"
+            title="Inventory"
+          >
+            <AdminInventory items={overview.inventory} />
           </AdminSection>
           <AdminSection
             id="customers"
+            open={section}
             eyebrow="Relationships"
             title="Customers & access"
           >
@@ -745,6 +917,7 @@ export default function AdminPortal({ overview }: { overview: AdminOverview }) {
           </AdminSection>
           <AdminSection
             id="traffic"
+            open={section}
             eyebrow="Audience"
             title="Where the traffic is"
           >
@@ -794,7 +967,12 @@ export default function AdminPortal({ overview }: { overview: AdminOverview }) {
             </div>
             <IndiaTrafficMap data={overview.traffic.byRegion} />
           </AdminSection>
-          <AdminSection id="leads" eyebrow="Funnel" title="Potential customers">
+          <AdminSection
+            id="leads"
+            open={section}
+            eyebrow="Funnel"
+            title="Potential customers"
+          >
             <div className="admin-heading">
               <a
                 href="/api/admin/leads"
@@ -886,7 +1064,12 @@ export default function AdminPortal({ overview }: { overview: AdminOverview }) {
             </div>
             <Pagination pager={leadPages.pager} label="Leads" />
           </AdminSection>
-          <AdminSection id="reviews" eyebrow="Moderation" title="Reviews">
+          <AdminSection
+            id="reviews"
+            open={section}
+            eyebrow="Moderation"
+            title="Reviews"
+          >
             <p className="admin-note">
               Reviews go live as soon as they are posted. Hide spam to take it
               off the storefront; highlight a review to pin it to the top of its
@@ -966,7 +1149,12 @@ export default function AdminPortal({ overview }: { overview: AdminOverview }) {
             </div>
             <Pagination pager={reviewPages.pager} label="Reviews" />
           </AdminSection>
-          <AdminSection id="coupons" eyebrow="Offers" title="Coupons">
+          <AdminSection
+            id="coupons"
+            open={section}
+            eyebrow="Offers"
+            title="Coupons"
+          >
             <form action={couponAction} className="admin-form admin-coupon">
               <input name="code" placeholder="CODE" required />
               <select name="type">
@@ -1035,7 +1223,12 @@ export default function AdminPortal({ overview }: { overview: AdminOverview }) {
             </div>
             <Pagination pager={couponPages.pager} label="Coupons" />
           </AdminSection>
-          <AdminSection id="activity" eyebrow="Audit trail" title="Activity">
+          <AdminSection
+            id="activity"
+            open={section}
+            eyebrow="Audit trail"
+            title="Activity"
+          >
             <div className="activity-list">
               {activityPages.rows.map((item) => (
                 <div key={item.id}>
@@ -1050,6 +1243,7 @@ export default function AdminPortal({ overview }: { overview: AdminOverview }) {
           </AdminSection>
           <AdminSection
             id="settings"
+            open={section}
             eyebrow="Configuration"
             title="Store settings"
           >

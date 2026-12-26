@@ -42,8 +42,37 @@ const fulfillmentTransitions: Record<string, string> = {
   SHIPPED: "DELIVERED",
 };
 
+/** A paid order can be completed from any step: hand deliveries and pickups
+ *  never go through a courier. Otherwise it moves one step at a time. */
 export function isFulfillmentTransitionAllowed(from: string, to: string) {
+  if (to === "DELIVERED") return from in fulfillmentTransitions;
   return fulfillmentTransitions[from] === to;
+}
+
+/** Test, fake and duplicate orders. Only ones nobody has paid for: a paid
+ *  order has to be cancelled, which refunds it. */
+export function canMarkInvalid(status: string, paymentStatus: string) {
+  return (
+    ["PAYMENT_PENDING", "EXPIRED"].includes(status) &&
+    ["UNPAID", "FAILED"].includes(paymentStatus)
+  );
+}
+
+/** An invalid order is stored as a cancelled one whose reason starts with this,
+ *  so customers, stock and late payments treat it like any cancelled order. */
+export const INVALID_ORDER_PREFIX = "Invalid order: ";
+
+export function isInvalidOrder(order: {
+  status: string;
+  paymentStatus: string;
+  cancellationReason: string | null;
+}) {
+  return (
+    order.status === "CANCELLED" &&
+    // Paid after it was closed: it needs a refund, so do not file it away.
+    ["UNPAID", "FAILED"].includes(order.paymentStatus) &&
+    Boolean(order.cancellationReason?.startsWith(INVALID_ORDER_PREFIX))
+  );
 }
 
 /**

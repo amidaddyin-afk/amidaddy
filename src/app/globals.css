@@ -8404,61 +8404,266 @@ body .admin-shell :is(input, textarea)::placeholder {
   opacity: 1;
 }
 
-.admin-intro {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1.5rem;
-  margin-bottom: 1.5rem;
+/* One section shows at a time; the sidebar is the page list. */
+body .admin-shell {
+  padding-top: clamp(1.5rem, 4vw, 3rem);
 }
-.admin-intro-actions {
-  display: flex;
-  gap: 0.6rem;
+/* .admin-shell > div lays out the sidebar and page; keep messages out of it,
+   and clear of the save bar at the bottom. */
+body .admin-shell > .admin-toasts {
+  top: 7.5rem;
+  bottom: auto;
+  grid-template-columns: 1fr;
 }
-body .admin-shell section {
+body .admin-shell .admin-page,
+body .admin-shell .admin-page section {
   margin: 0;
-  border-top: 1px solid var(--line);
+  border-top: 0;
 }
-.admin-section > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.4rem 0;
-  cursor: pointer;
-  list-style: none;
-}
-.admin-section > summary::-webkit-details-marker {
-  display: none;
-}
-.admin-section > summary > span {
+.admin-page-heading {
   display: grid;
   gap: 0.2rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1.1rem;
 }
-body .admin-shell .admin-section > summary h2 {
-  margin-top: 0;
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
+body .admin-shell .admin-page-heading h2 {
+  margin: 0;
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
 }
-.admin-section > summary:hover h2 {
-  text-decoration: underline;
-  text-underline-offset: 6px;
-  text-decoration-thickness: 1px;
+body .admin-sidebar nav,
+body .admin-sidebar nav > div {
+  display: grid;
+  gap: 0.15rem;
 }
-.admin-section > summary:focus-visible {
-  outline: 2px solid var(--fg);
-  outline-offset: 4px;
+body .admin-sidebar nav {
+  gap: 1.1rem;
 }
-.admin-chevron {
-  flex: none;
+.admin-sidebar nav p {
+  padding: 0 0.75rem 0.3rem;
   color: var(--fg-muted);
-  transition: transform 0.25s ease;
+  font-size: 0.72rem;
 }
-.admin-section:not([open]) .admin-chevron {
-  transform: rotate(-90deg);
+body .admin-shell aside.admin-sidebar nav a[aria-current] {
+  background: var(--fg);
+  color: var(--bg);
 }
-.admin-section-body {
-  padding-bottom: 2.5rem;
+.admin-sidebar nav a > span {
+  margin-left: auto;
+  min-width: 1.4rem;
+  border: 1px solid currentColor;
+  padding: 0 0.3rem;
+  font-size: 0.7rem;
+  letter-spacing: 0;
+  text-align: center;
+}
+.admin-todo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.8rem;
+  margin-bottom: 1.5rem;
+}
+.admin-todo a {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  border: 1px solid var(--fg);
+  background: var(--bg-raised);
+  padding: 1rem 1.1rem;
+  color: var(--fg);
+}
+.admin-todo a:hover span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.admin-todo a[data-empty] {
+  border-color: var(--line);
+  color: var(--fg-muted);
+}
+.admin-todo strong {
+  font-size: 1.7rem;
+  font-weight: 500;
+  line-height: 1;
+}
+.admin-todo span {
+  flex: 1;
+  font-size: 0.85rem;
+}
+body .admin-shell .status-pill[data-tone="ok"] {
+  border-color: #1f7a45;
+}
+body .admin-shell .status-pill[data-tone="warn"] {
+  border-color: #b7791f;
+}
+body .admin-shell .status-pill[data-tone="bad"] {
+  border-color: #b42318;
+}
+
+/* Ways to close an order, always visible on its card. */
+.admin-order-actions,
+.admin-invalid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+.admin-invalid select,
+.admin-savebar select {
+  min-height: 2.5rem;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-raised);
+  padding: 0 0.7rem;
+  color: var(--fg);
+  font-size: 0.8rem;
+}
+.admin-complete {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  border: 1px solid var(--fg);
+  background: var(--fg);
+  padding: 0 1rem;
+  color: var(--bg);
+  font-size: 0.8rem;
+}
+
+/* Stock table: one row per size, new counts saved together. */
+.admin-stock {
+  border-top: 1px solid var(--line);
+}
+.admin-stock li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem 9rem auto;
+  align-items: center;
+  gap: 1rem;
+  border-bottom: 1px solid var(--line);
+  border-left: 3px solid transparent;
+  padding: 0.8rem 0.6rem;
+}
+.admin-stock li[data-changed] {
+  border-left-color: var(--fg);
+  background: var(--bg-raised);
+}
+.admin-stock .status-pill {
+  justify-self: start;
+}
+.admin-stock-name strong,
+.admin-stock-name span,
+.admin-stock-available span {
+  display: block;
+}
+.admin-stock-name strong {
+  font-weight: 500;
+}
+.admin-stock-name span,
+.admin-stock-available {
+  color: var(--fg-muted);
+  font-size: 0.78rem;
+}
+.admin-stock-available strong {
+  color: var(--fg);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+.admin-stepper {
+  display: flex;
+}
+.admin-stepper :is(button, input) {
+  height: 2.75rem;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-raised);
+  color: var(--fg);
+}
+.admin-stepper button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+}
+.admin-stepper input {
+  width: 4.5rem;
+  border-inline: 0;
+  font-size: 1rem;
+  text-align: center;
+}
+.admin-stepper input[aria-invalid] {
+  outline: 2px solid #b42318;
+  outline-offset: -2px;
+}
+.admin-savebar {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 1rem;
+  border: 1px solid var(--fg);
+  background: var(--bg-raised);
+  padding: 0.8rem 1rem;
+  color: var(--fg);
+}
+.admin-savebar > strong {
+  margin-right: auto;
+  font-weight: 500;
+}
+.admin-savebar p {
+  flex-basis: 100%;
+  font-size: 0.82rem;
+}
+:is(
+  .admin-sidebar nav a,
+  .admin-todo a,
+  .admin-complete,
+  .admin-stepper button
+):focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+@media (max-width: 1050px) {
+  body .admin-sidebar nav {
+    display: flex;
+    gap: 0.25rem;
+  }
+  body .admin-sidebar nav > div {
+    display: contents;
+  }
+  .admin-sidebar nav a > span {
+    margin-left: 0.2rem;
+  }
+  .admin-sidebar nav p {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .admin-order-actions,
+  .admin-invalid {
+    width: 100%;
+    justify-content: stretch;
+  }
+  .admin-order-actions > *,
+  .admin-invalid > *,
+  .admin-complete {
+    flex: 1 1 auto;
+    justify-content: center;
+    width: 100%;
+  }
+  .admin-savebar .lux-button {
+    flex: 1;
+  }
+  .admin-savebar select {
+    order: 1;
+    flex: 1 0 100%;
+  }
+  .admin-savebar :is(.btn-ghost, .lux-button, p) {
+    order: 2;
+  }
+  .admin-stock li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.6rem 1rem;
+  }
 }
 
 .admin-pager {

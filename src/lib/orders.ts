@@ -5,10 +5,12 @@ import { after } from "next/server";
 import type { PoolClient } from "pg";
 import { appendAuditEvent } from "@/lib/audit";
 import {
+  canMarkInvalid,
   comboDiscountPaise,
   couponBasePaise,
   couponDiscountPaise,
   DEFAULT_FREE_SHIPPING_PAISE,
+  INVALID_ORDER_PREFIX,
   isCustomerCancellationAllowed,
   isFulfillmentTransitionAllowed,
   refundablePaise,
@@ -811,6 +813,41 @@ export async function cancelOrder(
   );
 }
 
+/** Close an unpaid order as invalid. No email goes out: these are test, fake or
+ *  duplicate orders. If money still arrives, markOrderPaid flags it for refund. */
+export async function markOrderInvalid(
+  orderId: string,
+  reason: string,
+  actorId: string,
+) {
+  await transaction(async (client) => {
+    const order = (
+      await client.query("select * from public.orders where id=$1 for update", [
+        orderId,
+      ])
+    ).rows[0];
+    if (!order) throw new Error("Order not found.");
+    if (!canMarkInvalid(order.status, order.payment_status))
+      throw new Error("Only unpaid orders can be marked invalid.");
+    // Expiry has already given back an expired order's bottles and coupon.
+    if (order.status === "PAYMENT_PENDING") {
+      await releaseReservations(client, orderId, "RELEASE");
+      await client.query(
+        "delete from public.coupon_redemptions where order_id=$1",
+        [orderId],
+      );
+    }
+    await client.query(
+      "update public.orders set status='CANCELLED',cancelled_at=now(),cancellation_reason=$2,expires_at=null,updated_at=now() where id=$1",
+      [orderId, INVALID_ORDER_PREFIX + reason],
+    );
+    await appendAuditEvent(client, actorId, "order.marked_invalid", {
+      orderId,
+      reason,
+    });
+  });
+}
+
 export async function issueRefund(
   orderId: string,
   amountPaise: number,
@@ -881,7 +918,7 @@ export async function updateOrderFulfillment(
         "Courier and tracking number are required to ship an order.",
       );
     await client.query(
-      "update public.orders set status=$2::public.\"OrderStatus\",courier_name=coalesce($3::text,courier_name),tracking_number=coalesce($4::text,tracking_number),tracking_url=coalesce($5::text,tracking_url),shipped_at=case when $2::text='SHIPPED' then now() else shipped_at end,delivered_at=case when $2::text='DELIVERED' then now() else delivered_at end,updated_at=now() where id=$1",
+      "update public.orders set status=$2::public.\"OrderStatus\",courier_name=coalesce($3::text,courier_name),tracking_number=coalesce($4::text,tracking_number),tracking_url=coalesce($5::text,tracking_url),shipped_at=case when $2::text='SHIPPED' then now() when $2::text='DELIVERED' then coalesce(shipped_at,now()) else shipped_at end,delivered_at=case when $2::text='DELIVERED' then now() else delivered_at end,updated_at=now() where id=$1",
       [
         orderId,
         status,
