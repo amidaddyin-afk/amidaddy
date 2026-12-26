@@ -29,6 +29,8 @@ export interface Lesson {
   number: string;
   /** Short label used in the chapter rail and the hub cards. */
   title: string;
+  /** Search result title, where shoppers phrase the topic differently. */
+  searchTitle?: string;
   /** Full display headline on the chapter page. */
   heading: string;
   /** One line on the hub card and as the page description. */
@@ -123,6 +125,7 @@ const LESSONS: Omit<Lesson, "number" | "minutes">[] = [
   {
     slug: "attar",
     title: "India & the art of attar",
+    searchTitle: "How Indian Attar Is Made in Kannauj",
     heading: "Kannauj: a living fragrance tradition.",
     summary:
       "Copper, steam, sandalwood and patience — the craft behind Indian attar.",
@@ -183,6 +186,7 @@ const LESSONS: Omit<Lesson, "number" | "minutes">[] = [
   {
     slug: "perfume-101",
     title: "Perfume 101",
+    searchTitle: "EDP vs EDT, Notes and Accords Explained",
     heading: "Learn the language.",
     summary:
       "EDP, EDT, notes, accords and families — the six words that unlock every label.",
@@ -231,6 +235,7 @@ const LESSONS: Omit<Lesson, "number" | "minutes">[] = [
   {
     slug: "understand-your-perfume",
     title: "Understand your perfume",
+    searchTitle: "Top, Heart and Base Notes Explained",
     heading: "A fragrance is not one smell.",
     summary:
       "Top, heart and base — why the scent you buy is not the scent you wear at hour four.",
@@ -309,6 +314,7 @@ const LESSONS: Omit<Lesson, "number" | "minutes">[] = [
   {
     slug: "make-it-last",
     title: "Make your perfume last",
+    searchTitle: "How to Make Perfume Last Longer",
     heading: "Longevity is not a competition.",
     summary: "Six habits that get more hours out of the bottle you own.",
     lede: "Most longevity problems are not the fragrance. They are dry skin, a rushed application or a bottle kept somewhere warm.",

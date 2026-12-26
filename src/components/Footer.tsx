@@ -1,5 +1,6 @@
 import Link from "next/link";
 import FooterAccountLinks from "@/components/FooterAccountLinks";
+import { BUYING_GUIDES } from "@/lib/buying-guides";
 import { policyLinks } from "@/lib/policies";
 
 export default function Footer() {
@@ -27,6 +28,11 @@ export default function Footer() {
             <h3>Amidaddy™</h3>
             <Link href="/our-approach">Our approach</Link>
             <Link href="/scent-school">Scent School</Link>
+            {BUYING_GUIDES.map(({ slug, label }) => (
+              <Link key={slug} href={`/guides/${slug}`}>
+                {label}
+              </Link>
+            ))}
           </div>
           <div>
             <h3>Client care</h3>

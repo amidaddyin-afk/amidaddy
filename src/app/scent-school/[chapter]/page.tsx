@@ -26,7 +26,7 @@ export async function generateMetadata({
   const lesson = getLesson(chapter);
   if (!lesson) return { title: "Scent School" };
   return {
-    title: `${lesson.title} · Scent School`,
+    title: lesson.searchTitle ?? `${lesson.title} · Scent School`,
     description: lesson.summary,
     alternates: { canonical: `/scent-school/${lesson.slug}` },
   };
