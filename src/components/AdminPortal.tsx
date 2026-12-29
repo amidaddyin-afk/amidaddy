@@ -53,6 +53,7 @@ import {
 import AdminInventory from "@/components/AdminInventory";
 import CatalogManager from "@/components/CatalogManager";
 import { SubmitButton, Toaster, toast } from "@/components/AdminFeedback";
+import InstallAdminApp from "@/components/InstallAdminApp";
 import IndiaTrafficMap from "@/components/IndiaTrafficMap";
 
 const initial: AdminActionState = {};
@@ -855,6 +856,7 @@ export default function AdminPortal({ overview }: { overview: AdminOverview }) {
             eyebrow="At a glance"
             title="Overview"
           >
+            <InstallAdminApp />
             <div className="admin-todo">
               {todo.map(({ label, count, href, status }) => (
                 <a

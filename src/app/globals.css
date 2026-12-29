@@ -8457,6 +8457,41 @@ body .admin-shell aside.admin-sidebar nav a[aria-current] {
   letter-spacing: 0;
   text-align: center;
 }
+.admin-install {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  margin-bottom: 1.2rem;
+  border: 1px solid var(--line);
+  background: var(--bg-raised);
+  padding: 0.8rem 1rem;
+  color: var(--fg);
+}
+.admin-install svg {
+  flex: none;
+}
+.admin-install p {
+  flex: 1 1 11rem;
+}
+.admin-install p > * {
+  display: block;
+}
+.admin-install strong {
+  font-weight: 500;
+}
+.admin-install span {
+  color: var(--fg-muted);
+  font-size: 0.8rem;
+}
+.admin-install ol {
+  flex-basis: 100%;
+  border-top: 1px solid var(--line);
+  padding: 0.7rem 0 0 1.2rem;
+  font-size: 0.88rem;
+  line-height: 1.8;
+  list-style: decimal;
+}
 .admin-todo {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
