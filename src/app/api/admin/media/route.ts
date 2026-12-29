@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAdmin } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, isAdmin } from "@/lib/auth";
 import { takeRequestLimit } from "@/lib/request-rate-limit";
 import { isAllowedProductImage } from "@/lib/security";
 
@@ -24,7 +23,7 @@ export async function POST(request: NextRequest) {
       { error: "Upload a JPG, PNG or WebP photo." },
       { status: 400 },
     );
-  const supabase = await createClient();
+  const supabase = await createAdminClient();
   const path = `products/${crypto.randomUUID()}-${file.name.replace(/[^a-z0-9.-]/gi, "-").toLowerCase()}`;
   const { error } = await supabase.storage
     .from("product-media")

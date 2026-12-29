@@ -8457,6 +8457,25 @@ body .admin-shell aside.admin-sidebar nav a[aria-current] {
   letter-spacing: 0;
   text-align: center;
 }
+.admin-devices {
+  margin-top: 32px;
+}
+.admin-devices li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.admin-devices li p > * {
+  display: block;
+}
+.admin-devices li span {
+  font-size: 13px;
+  opacity: 0.7;
+}
 .admin-install {
   display: flex;
   flex-wrap: wrap;

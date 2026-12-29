@@ -1,7 +1,10 @@
 import "server-only";
 
 import { cache } from "react";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { findAdminDevice, PROOF_COOKIE } from "@/lib/admin-access";
+import { sessionIdFromToken, ticketIsValid } from "@/lib/admin-device";
 import { createClient } from "@/lib/supabase/server";
 
 export const getCurrentUser = cache(async () => {
@@ -14,21 +17,15 @@ export const getCurrentUser = cache(async () => {
     .select("id, email, full_name, role")
     .eq("id", data.user.id)
     .maybeSingle();
+  // getUser() has just had Supabase verify this same token.
+  const { data: login } = await supabase.auth.getSession();
 
-  return { user: data.user, profile };
+  return {
+    user: data.user,
+    profile,
+    sessionId: sessionIdFromToken(login.session?.access_token),
+  };
 });
-
-const DEFAULT_ADMIN_SESSION_HOURS = 12;
-
-export function isAdminSessionExpired(lastSignInAt?: string) {
-  if (!lastSignInAt) return true;
-  const configuredHours = Number(process.env.ADMIN_SESSION_MAX_AGE_HOURS);
-  const maxAgeHours =
-    Number.isFinite(configuredHours) && configuredHours > 0
-      ? configuredHours
-      : DEFAULT_ADMIN_SESSION_HOURS;
-  return Date.now() - Date.parse(lastSignInAt) > maxAgeHours * 60 * 60 * 1000;
-}
 
 export async function requireUser() {
   const currentUser = await getCurrentUser();
@@ -36,24 +33,52 @@ export async function requireUser() {
   return currentUser;
 }
 
-export async function isAdmin() {
+/**
+ * Every admin gate goes through here. Three things must hold: the account is an
+ * admin, this login passed the emailed code, and this browser proved within the
+ * last few minutes that it still holds the key made at that moment.
+ */
+export const getAdminAccess = cache(async () => {
   const current = await getCurrentUser();
-  return Boolean(
-    current?.profile?.role === "ADMIN" &&
-    !isAdminSessionExpired(current.user.last_sign_in_at),
-  );
+  if (current?.profile?.role !== "ADMIN" || !current.sessionId)
+    return { status: "denied" as const };
+  const admin = { ...current, sessionId: current.sessionId };
+  const device = await findAdminDevice(admin.user.id, admin.sessionId);
+  if (!device) return { status: "needs-code" as const, admin };
+  const proof = (await cookies()).get(PROOF_COOKIE)?.value;
+  return {
+    status: ticketIsValid(proof, device.proofSecret, "proof", device.id)
+      ? ("ok" as const)
+      : ("needs-proof" as const),
+    admin,
+    device,
+  };
+});
+
+export async function isAdmin() {
+  return (await getAdminAccess()).status === "ok";
 }
 
 export async function requireAdminUser() {
-  const current = await getCurrentUser();
-  if (
-    current?.profile?.role !== "ADMIN" ||
-    isAdminSessionExpired(current.user.last_sign_in_at)
-  )
-    throw new Error("Your admin session has expired. Sign in again.");
-  return current;
+  const access = await getAdminAccess();
+  if (access.status !== "ok")
+    throw new Error(
+      "This device needs to be confirmed again. Reload the page and retry.",
+    );
+  return { ...access.admin, device: access.device };
 }
 
-export async function requireAdminPage() {
-  if (!(await isAdmin())) redirect("/login?next=/admin");
+export async function requireAdminPage(path = "/admin") {
+  const access = await getAdminAccess();
+  if (access.status === "ok") return { ...access.admin, device: access.device };
+  redirect(
+    `${access.status === "denied" ? "/login" : "/admin-verify"}?next=${encodeURIComponent(path)}`,
+  );
+}
+
+/** Supabase client for admin reads and writes. The extra header is what the
+ *  database's is_admin() asks for on top of the login. */
+export async function createAdminClient() {
+  const { device } = await requireAdminUser();
+  return createClient({ "x-admin-device": device.apiKey });
 }

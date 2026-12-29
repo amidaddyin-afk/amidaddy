@@ -45,8 +45,6 @@ export function AuthForm({
   const isResetRequest = mode === "forgot-password";
   const searchParams = useSearchParams();
   const next = searchParams.get("next");
-  const adminSessionExpired =
-    searchParams.get("reason") === "admin-session-expired";
   const safeNext = safeRedirectPath(next);
   const [showPassword, setShowPassword] = useState(false);
   const [mismatch, setMismatch] = useState(false);
@@ -181,11 +179,6 @@ export function AuthForm({
               data-theme="light"
             />
           </>
-        )}
-        {isLogin && adminSessionExpired && (
-          <p className="text-accent mb-4 text-sm" role="status">
-            Your admin session expired. Sign in again to continue.
-          </p>
         )}
         {(mismatch || state.error) && (
           <p className="mb-4 text-sm text-red-700" role="alert">

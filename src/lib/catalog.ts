@@ -3,7 +3,7 @@ import "server-only";
 import type { Product } from "@/lib/data";
 import { deriveNotes, PRODUCTS } from "@/lib/data";
 import { LEGACY_MEDIA } from "@/lib/legacy-media";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/auth";
 import { createPublicClient } from "@/lib/supabase/public-client";
 import type {
   productInputSchema,
@@ -364,7 +364,7 @@ export async function listAdminProducts() {
       throw new Error("The PostgreSQL catalog is not configured.");
     return PRODUCTS;
   }
-  const supabase = await createClient();
+  const supabase = await createAdminClient();
   const { data, error } = await supabase
     .from("products")
     .select("*, product_images(*), product_variants(*)")
@@ -376,7 +376,7 @@ export async function listAdminProducts() {
 }
 
 export async function createCatalogProduct(input: ProductInput) {
-  const supabase = await createClient();
+  const supabase = await createAdminClient();
   const { images, variants, ...product } = input;
   const defaultVariant =
     variants.find((variant) => variant.name === "100ml") ?? variants[0];
@@ -447,7 +447,7 @@ export async function createCatalogProduct(input: ProductInput) {
 }
 
 export async function updateCatalogProduct(id: string, input: ProductInput) {
-  const supabase = await createClient();
+  const supabase = await createAdminClient();
   const { images, variants, ...product } = input;
   const defaultVariant =
     variants.find((variant) => variant.name === "100ml") ?? variants[0];
@@ -536,7 +536,7 @@ export async function updateCatalogProductImages(
   id: string,
   images: ProductInput["images"],
 ) {
-  const supabase = await createClient();
+  const supabase = await createAdminClient();
   const { error: variantColumnError } = await supabase
     .from("product_images")
     .select("variant_name")
@@ -572,7 +572,7 @@ export async function updateCatalogCoverImage(
   id: string,
   image: { url: string; alt: string },
 ) {
-  const supabase = await createClient();
+  const supabase = await createAdminClient();
   const { data, error } = await supabase
     .from("product_images")
     .select("*")
@@ -611,7 +611,7 @@ export async function updateCatalogCoverImage(
 }
 
 export async function softDeleteCatalogProduct(id: string) {
-  const supabase = await createClient();
+  const supabase = await createAdminClient();
   const { error } = await supabase
     .from("products")
     .update({ deleted_at: new Date().toISOString(), active: false })
@@ -619,7 +619,7 @@ export async function softDeleteCatalogProduct(id: string) {
   if (error) throw new Error("Unable to delete the product.");
 }
 export async function restoreCatalogProduct(id: string) {
-  const supabase = await createClient();
+  const supabase = await createAdminClient();
   const { error } = await supabase
     .from("products")
     .update({ deleted_at: null })

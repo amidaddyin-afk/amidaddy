@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdminUser } from "@/lib/auth";
+import { revokeAdminDevice } from "@/lib/admin-access";
 import { appendAuditEvent } from "@/lib/audit";
 import { db, transaction } from "@/lib/db";
 import { revalidateStorefront } from "@/lib/revalidate-storefront";
+import { publicErrorMessage } from "@/lib/public-error";
 import { moderateReview } from "@/lib/reviews";
 
 export type AdminActionState = { error?: string; message?: string };
@@ -257,6 +259,25 @@ export async function updateUserRoleAction(formData: FormData) {
     });
   });
   revalidatePath("/admin");
+}
+
+export async function removeAdminDeviceAction(
+  _: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  try {
+    const { user, device } = await admin();
+    const id = z.string().uuid().parse(formData.get("deviceId"));
+    if (id === device.id)
+      return { error: "Use Sign out in your account for this device." };
+    await revokeAdminDevice(user.id, id);
+    revalidatePath("/admin");
+    return { message: "That device is signed out." };
+  } catch (error) {
+    return {
+      error: publicErrorMessage(error, "Unable to sign that device out."),
+    };
+  }
 }
 
 /** Review moderation. Hide takes spam off the storefront (and un-highlights

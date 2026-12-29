@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { pruneAdminAccess } from "@/lib/admin-access";
 import { expirePendingOrders } from "@/lib/orders";
 import { pruneRequestLimits } from "@/lib/request-rate-limit";
 import { pruneAnalyticsEvents } from "@/lib/analytics-server";
@@ -26,6 +27,9 @@ export async function GET(request: NextRequest) {
         return 0;
       }),
     ]);
+  await pruneAdminAccess().catch((error) =>
+    console.error("[maintenance] admin access prune failed:", error),
+  );
   return NextResponse.json({
     expired,
     prunedRateLimits,

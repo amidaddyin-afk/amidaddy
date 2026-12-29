@@ -1,9 +1,22 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import {
+  PROOF_COOKIE,
+  revokeAdminSession,
+  revokeOtherAdminSessions,
+  sendAdminCode,
+} from "@/lib/admin-access";
+import { sessionIdFromToken } from "@/lib/admin-device";
+import { db } from "@/lib/db";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { createClient } from "@/lib/supabase/server";
-import { assertLoginAllowed, recordLoginAttempt } from "@/lib/rate-limit";
+import {
+  assertLoginAllowed,
+  connectionBlocked,
+  recordLoginAttempt,
+} from "@/lib/rate-limit";
 import {
   recordLeadSignup,
   recordLeadSignupStarted,
@@ -25,6 +38,14 @@ function appUrl() {
   const url = process.env.NEXT_PUBLIC_APP_URL;
   if (!url) throw new Error("NEXT_PUBLIC_APP_URL is not configured.");
   return url;
+}
+
+async function hasAdminRole(userId: string) {
+  const { rowCount } = await db().query(
+    "select 1 from public.profiles where id=$1 and role='ADMIN'",
+    [userId],
+  );
+  return Boolean(rowCount);
 }
 
 async function verifyCaptcha(token?: string) {
@@ -145,15 +166,30 @@ export async function signInAction(
     return { error: "Enter a valid email address and password." };
   if (!(await verifyCaptcha(parsed.data["cf-turnstile-response"])))
     return { error: "CAPTCHA verification failed." };
+  if (await connectionBlocked())
+    return { error: "Too many failed sign-ins. Try again later." };
   if (!(await assertLoginAllowed(parsed.data.email)))
     return { error: "This account is temporarily locked. Try again later." };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   await recordLoginAttempt(parsed.data.email, !error);
   if (error) return { error: "Invalid email or password." };
-  const requestedNext = formData.get("next");
-  redirect(safeRedirectPath(requestedNext));
+  const next = safeRedirectPath(formData.get("next"));
+  if (await hasAdminRole(data.user.id)) {
+    const sessionId = sessionIdFromToken(data.session.access_token);
+    // If the email fails, the next page offers to send another code.
+    if (sessionId)
+      await sendAdminCode({
+        userId: data.user.id,
+        sessionId,
+        email: parsed.data.email,
+      }).catch((sendError) =>
+        console.error("[auth] admin code failed:", sendError),
+      );
+    redirect(`/admin-verify?next=${encodeURIComponent(next)}`);
+  }
+  redirect(next);
 }
 
 export async function requestPasswordResetAction(
@@ -187,11 +223,33 @@ export async function updatePasswordAction(
     password: parsed.data.password,
   });
   if (error) return { error: "Unable to update your password." };
+  // Whoever else was signed in may be the reason for the change.
+  await supabase.auth.signOut({ scope: "others" });
+  if (await hasAdminRole(data.user.id)) {
+    const { data: login } = await supabase.auth.getSession();
+    await revokeOtherAdminSessions(
+      data.user.id,
+      sessionIdFromToken(login.session?.access_token),
+    );
+  }
   redirect("/account");
 }
 
 export async function signOutAction() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  const cookieStore = await cookies();
+  if (cookieStore.has(PROOF_COOKIE)) {
+    const { data } = await supabase.auth.getUser();
+    const { data: login } = await supabase.auth.getSession();
+    const sessionId = sessionIdFromToken(login.session?.access_token);
+    if (data.user && sessionId) await revokeAdminSession(sessionId);
+    cookieStore.delete({
+      name: PROOF_COOKIE,
+      path: "/",
+      secure: process.env.NODE_ENV === "production",
+    });
+  }
+  // This device only: signing out on a laptop must not end the phone's login.
+  await supabase.auth.signOut({ scope: "local" });
   redirect("/");
 }

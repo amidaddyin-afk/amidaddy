@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import AdminPortal from "@/components/AdminPortal";
+import { listAdminDevices } from "@/lib/admin-access";
 import { requireAdminPage } from "@/lib/auth";
 import { getAdminOverview } from "@/lib/admin-data";
 
@@ -12,6 +13,10 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPage() {
-  await requireAdminPage();
-  return <AdminPortal overview={await getAdminOverview()} />;
+  const { user, device } = await requireAdminPage();
+  const [overview, devices] = await Promise.all([
+    getAdminOverview(),
+    listAdminDevices(user.id, device.id),
+  ]);
+  return <AdminPortal overview={overview} devices={devices} />;
 }

@@ -14,11 +14,12 @@ function getSupabaseConfig() {
   return { url, key };
 }
 
-export async function createClient() {
+export async function createClient(headers: Record<string, string> = {}) {
   const cookieStore = await cookies();
   const { url, key } = getSupabaseConfig();
 
   return createServerClient(url, key, {
+    global: { headers },
     cookies: {
       getAll() {
         return cookieStore.getAll();

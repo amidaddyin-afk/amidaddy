@@ -13,8 +13,8 @@ export default async function AdminTrackOrderPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireAdminPage();
   const { id } = await params;
+  await requireAdminPage(`/admin/orders/${encodeURIComponent(id)}/track`);
   const order = await getOrder(id);
   if (!order) notFound();
   const tracking = await getOrderTracking(order.id, order.createdAt);

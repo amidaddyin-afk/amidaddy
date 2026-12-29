@@ -1,9 +1,29 @@
 import "server-only";
 
-import { isIP } from "node:net";
 import { headers } from "next/headers";
+import { clientIp } from "@/lib/client-ip";
 import { db, transaction } from "@/lib/db";
+import {
+  requestLimitReached,
+  takeRequestLimit,
+} from "@/lib/request-rate-limit";
 import { createClient } from "@/lib/supabase/server";
+
+/** Wrong passwords from one connection, whichever accounts it tries. Counts
+ *  failures only: people on one mobile network can share an address. */
+const CONNECTION_LIMITS = [
+  ["login-failed-hour", 10, 60 * 60],
+  ["login-failed-day", 30, 24 * 60 * 60],
+] as const;
+
+export async function connectionBlocked() {
+  const reached = await Promise.all(
+    CONNECTION_LIMITS.map(([scope, limit, seconds]) =>
+      requestLimitReached(scope, limit, seconds),
+    ),
+  );
+  return reached.includes(true);
+}
 
 export async function assertLoginAllowed(email: string) {
   const { rows } = await db().query(
@@ -15,10 +35,7 @@ export async function assertLoginAllowed(email: string) {
 
 export async function recordLoginAttempt(email: string, succeeded: boolean) {
   const normalizedEmail = email.trim().toLowerCase();
-  const requestHeaders = await headers();
-  const forwardedFor =
-    requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
-  const sourceIp = forwardedFor && isIP(forwardedFor) ? forwardedFor : null;
+  const sourceIp = clientIp(await headers());
 
   if (succeeded) {
     const supabase = await createClient();
@@ -38,6 +55,11 @@ export async function recordLoginAttempt(email: string, succeeded: boolean) {
     return;
   }
 
+  await Promise.all(
+    CONNECTION_LIMITS.map(([scope, limit, seconds]) =>
+      takeRequestLimit(scope, limit, seconds),
+    ),
+  );
   await transaction(async (client) => {
     const { rows } = await client.query(
       "insert into public.login_attempts(email,failed_attempts,last_attempt_at,last_ip) values($1,1,now(),$2::inet) on conflict(email) do update set failed_attempts=public.login_attempts.failed_attempts+1,last_attempt_at=now(),last_ip=excluded.last_ip returning failed_attempts",

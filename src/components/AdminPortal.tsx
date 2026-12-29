@@ -29,6 +29,7 @@ import {
   Truck,
   Users,
 } from "lucide-react";
+import type { AdminDeviceRow } from "@/lib/admin-access";
 import type { AdminOverview } from "@/lib/admin-data";
 import type { OrderStatus } from "@/lib/orders";
 import { canCloseUnpaid, isInvalidOrder, wasPaid } from "@/lib/commerce";
@@ -36,6 +37,7 @@ import { formatInr } from "@/lib/money";
 import {
   createCouponAction,
   moderateReviewAction,
+  removeAdminDeviceAction,
   toggleCouponAction,
   updateStoreSettingsAction,
   updateUserRoleAction,
@@ -711,7 +713,46 @@ function OrderCard({
   );
 }
 
-export default function AdminPortal({ overview }: { overview: AdminOverview }) {
+/** Where this admin is signed in, to cut off a lost phone or an old laptop. */
+function SignedInDevices({ devices }: { devices: AdminDeviceRow[] }) {
+  const [remove, removing] = useAnnounced(removeAdminDeviceAction);
+  return (
+    <section className="admin-devices">
+      <h3>Signed-in devices</h3>
+      <ul>
+        {devices.map((device) => (
+          <li key={device.id}>
+            <p>
+              <strong>{device.label}</strong>
+              <span>
+                {device.current
+                  ? "This device"
+                  : `Last used ${device.lastSeen}`}
+                {device.ip && ` · ${device.ip}`}
+              </span>
+            </p>
+            {!device.current && (
+              <form action={remove}>
+                <input type="hidden" name="deviceId" value={device.id} />
+                <SubmitButton disabled={removing} className="btn-ghost">
+                  Sign out
+                </SubmitButton>
+              </form>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default function AdminPortal({
+  overview,
+  devices,
+}: {
+  overview: AdminOverview;
+  devices: AdminDeviceRow[];
+}) {
   const section = useSection();
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -1398,6 +1439,7 @@ export default function AdminPortal({ overview }: { overview: AdminOverview }) {
               </SubmitButton>
               <Status state={settings} />
             </form>
+            <SignedInDevices devices={devices} />
           </AdminSection>
         </div>
       </div>

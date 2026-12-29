@@ -2,20 +2,6 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { requestUsesHttps, secureCookieOptions } from "@/lib/security";
 
-function adminSessionExpired(lastSignInAt?: string) {
-  if (!lastSignInAt) return true;
-  const configuredHours = Number(process.env.ADMIN_SESSION_MAX_AGE_HOURS);
-  const maxAgeHours =
-    Number.isFinite(configuredHours) && configuredHours > 0
-      ? configuredHours
-      : 12;
-  const signedInAt = Date.parse(lastSignInAt);
-  return (
-    !Number.isFinite(signedInAt) ||
-    Date.now() - signedInAt > maxAgeHours * 60 * 60 * 1000
-  );
-}
-
 export async function proxy(request: NextRequest) {
   if (process.env.NODE_ENV === "production" && !requestUsesHttps(request)) {
     const secureUrl = request.nextUrl.clone();
@@ -48,24 +34,6 @@ export async function proxy(request: NextRequest) {
     request.nextUrl.pathname === "/admin" ||
     request.nextUrl.pathname.startsWith("/admin/");
 
-  if (user && adminPath && adminSessionExpired(user.last_sign_in_at)) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .maybeSingle();
-    if (profile?.role === "ADMIN") {
-      await supabase.auth.signOut({ scope: "local" });
-      const loginUrl = new URL("/login", request.url);
-      loginUrl.searchParams.set("next", request.nextUrl.pathname);
-      loginUrl.searchParams.set("reason", "admin-session-expired");
-      const redirect = NextResponse.redirect(loginUrl);
-      response.cookies
-        .getAll()
-        .forEach((cookie) => redirect.cookies.set(cookie));
-      return redirect;
-    }
-  }
   const protectedPath =
     request.nextUrl.pathname.startsWith("/account") || adminPath;
   if (!user && protectedPath) {

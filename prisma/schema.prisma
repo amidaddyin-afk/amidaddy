@@ -23,6 +23,8 @@ model Profile {
   couponRedemptions CouponRedemption[]
   leads             Lead[]
   reviews           ProductReview[]
+  adminLoginCodes   AdminLoginCode[]
+  adminDevices      AdminDevice[]
 
   @@map("profiles")
 }
@@ -504,4 +506,39 @@ model ShipmentEvent {
 
   @@unique([shipmentId, code, occurredAt])
   @@map("shipment_events")
+}
+
+/// Emailed codes for the second step of admin sign-in.
+model AdminLoginCode {
+  id            String    @id @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  sessionId     String    @map("session_id") @db.Uuid
+  codeHash      String    @map("code_hash")
+  wrongAttempts Int       @default(0) @map("wrong_attempts")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt        DateTime? @map("used_at") @db.Timestamptz(6)
+  profile       Profile   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)], map: "admin_login_codes_user_created_idx")
+  @@map("admin_login_codes")
+}
+
+/// Browsers trusted with the admin portal, each holding its own private key.
+model AdminDevice {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  sessionId   String    @unique @map("session_id") @db.Uuid
+  publicKey   Json      @map("public_key")
+  proofSecret String    @map("proof_secret")
+  apiKey      String    @map("api_key")
+  label       String
+  lastIp      String?   @map("last_ip") @db.Inet
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastSeenAt  DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(6)
+  profile     Profile   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lastSeenAt(sort: Desc)], map: "admin_devices_user_idx")
+  @@map("admin_devices")
 }
