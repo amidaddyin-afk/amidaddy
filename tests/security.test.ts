@@ -79,3 +79,16 @@ test("every table created by a migration has row level security", () => {
   );
   assert.ok(created.size >= 25);
 });
+
+test("nothing in the browser looks for the login cookie", () => {
+  // It is httpOnly, so a browser check always answers "signed out".
+  const files = readdirSync("src", { recursive: true, encoding: "utf8" })
+    .map((name) => `src/${name.replaceAll("\\", "/")}`)
+    .filter((name) => /\.tsx?$/.test(name) && !name.includes("/generated/"));
+  for (const file of files)
+    assert.doesNotMatch(
+      readFileSync(file, "utf8"),
+      /createBrowserClient/,
+      file,
+    );
+});

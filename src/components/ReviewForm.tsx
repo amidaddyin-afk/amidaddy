@@ -10,6 +10,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import { fetchSignedIn } from "@/lib/signed-in";
 import { useNearView } from "@/lib/use-near-view";
 import {
   submitReviewAction,
@@ -49,14 +50,7 @@ export default function ReviewForm({
 
   useEffect(() => {
     if (!near) return;
-    // createClient throws when Supabase env vars are missing; inside the
-    // promise chain that lands in .catch like any other failure.
-    // Imported here, once the reviews are close, so the auth library stays out
-    // of the product page's first load.
-    import("@/lib/supabase/client")
-      .then(({ createClient }) => createClient().auth.getSession())
-      .then(({ data }) => setSignedIn(Boolean(data.session)))
-      .catch(() => setSignedIn(false));
+    void fetchSignedIn().then(setSignedIn);
   }, [near]);
 
   // Submitting through onSubmit keeps the text on a validation error: React
