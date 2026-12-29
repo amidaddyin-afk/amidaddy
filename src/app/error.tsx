@@ -1,9 +1,22 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
+import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 
-export default function ErrorPage({ reset }: { reset: () => void }) {
+export default function ErrorPage({
+  error,
+  reset,
+}: {
+  error: Error;
+  reset: () => void;
+}) {
+  // The page was open while a new version of the site went live. Only a fresh
+  // copy works, and "Try again" would fail the same way.
+  useEffect(() => {
+    if (unstable_isUnrecognizedActionError(error)) window.location.reload();
+  }, [error]);
   return (
     <main data-surface="commerce" className="system-state">
       <div>

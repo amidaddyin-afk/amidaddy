@@ -63,10 +63,11 @@ async function verifyCaptcha(token?: string) {
     },
   ).catch(() => null);
   if (!response) return false;
-  return (
-    response.ok &&
-    Boolean(((await response.json()) as { success?: boolean }).success)
-  );
+  if (!response.ok) return false;
+  const result = (await response.json().catch(() => null)) as {
+    success?: boolean;
+  } | null;
+  return Boolean(result?.success);
 }
 
 export async function signUpAction(

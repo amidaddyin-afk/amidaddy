@@ -14,8 +14,11 @@ import {
   verifyAdminCodeAction,
 } from "./admin-verify-actions";
 import { createDeviceKey, renewDevice } from "./device-key";
+import { keepInForm } from "./form-action";
 
 const initialState: AuthActionState = {};
+const verifyAction = keepInForm(verifyAdminCodeAction);
+const sendAction = keepInForm(sendAdminCodeAction);
 
 export function AdminVerifyForm({
   email,
@@ -32,14 +35,8 @@ export function AdminVerifyForm({
   const [checking, setChecking] = useState(knownDevice);
   const [offline, setOffline] = useState(false);
   const [keyError, setKeyError] = useState("");
-  const [state, verify, verifying] = useActionState(
-    verifyAdminCodeAction,
-    initialState,
-  );
-  const [sendState, send, sending] = useActionState(
-    sendAdminCodeAction,
-    initialState,
-  );
+  const [state, verify, verifying] = useActionState(verifyAction, initialState);
+  const [sendState, send, sending] = useActionState(sendAction, initialState);
   const sent = codeSent || Boolean(sendState.message);
 
   useEffect(() => {

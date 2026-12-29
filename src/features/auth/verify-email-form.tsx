@@ -8,16 +8,16 @@ import {
   verifySignupOtpAction,
   type AuthActionState,
 } from "./actions";
+import { keepInForm } from "./form-action";
 
 const initialState: AuthActionState = {};
+const verify = keepInForm(verifySignupOtpAction);
+const resend = keepInForm(resendSignupOtpAction);
 
 export function VerifyEmailForm({ email }: { email: string }) {
-  const [state, formAction, pending] = useActionState(
-    verifySignupOtpAction,
-    initialState,
-  );
+  const [state, formAction, pending] = useActionState(verify, initialState);
   const [resendState, resendAction, resendPending] = useActionState(
-    resendSignupOtpAction,
+    resend,
     initialState,
   );
   return (

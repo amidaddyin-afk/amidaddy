@@ -20,9 +20,16 @@ import {
   updatePasswordAction,
   type AuthActionState,
 } from "./actions";
+import { keepInForm } from "./form-action";
 
 type Mode = "login" | "signup" | "forgot-password" | "reset-password";
 const initialState: AuthActionState = {};
+const ACTIONS = {
+  login: keepInForm(signInAction),
+  signup: keepInForm(signUpAction),
+  "forgot-password": keepInForm(requestPasswordResetAction),
+  "reset-password": keepInForm(updatePasswordAction),
+} satisfies Record<Mode, unknown>;
 
 export function AuthForm({
   mode,
@@ -31,15 +38,10 @@ export function AuthForm({
   mode: Mode;
   turnstileSiteKey?: string;
 }) {
-  const action =
-    mode === "login"
-      ? signInAction
-      : mode === "signup"
-        ? signUpAction
-        : mode === "forgot-password"
-          ? requestPasswordResetAction
-          : updatePasswordAction;
-  const [state, formAction, pending] = useActionState(action, initialState);
+  const [state, formAction, pending] = useActionState(
+    ACTIONS[mode],
+    initialState,
+  );
   const isSignup = mode === "signup";
   const isLogin = mode === "login";
   const isResetRequest = mode === "forgot-password";
