@@ -11,6 +11,7 @@ import {
   couponDiscountPaise,
   DEFAULT_FREE_SHIPPING_PAISE,
   INVALID_ORDER_PREFIX,
+  REMOVED_ORDER_PREFIX,
   isCustomerCancellationAllowed,
   isFulfillmentTransitionAllowed,
   refundablePaise,
@@ -680,8 +681,11 @@ export async function listOrders(filters?: {
   search?: string;
   status?: string;
 }) {
-  const values: unknown[] = [];
-  const where: string[] = [];
+  // Cleared by an admin. If money arrives after all, the order comes back.
+  const values: unknown[] = [REMOVED_ORDER_PREFIX];
+  const where = [
+    "not (status='CANCELLED' and payment_status in('UNPAID','FAILED') and starts_with(coalesce(cancellation_reason,''),$1))",
+  ];
   if (filters?.search) {
     values.push(`%${filters.search}%`);
     where.push(
@@ -693,7 +697,7 @@ export async function listOrders(filters?: {
     where.push(`status=$${values.length}::public."OrderStatus"`);
   }
   const { rows } = await db().query(
-    `select * from public.orders ${where.length ? `where ${where.join(" and ")}` : ""} order by created_at desc limit 250`,
+    `select * from public.orders where ${where.join(" and ")} order by created_at desc limit 250`,
     values,
   );
   return Promise.all(rows.map((row) => mapOrder(row)));
@@ -877,6 +881,23 @@ export async function closeUnpaidOrder(
     );
   });
   if (as === "cancelled") await sendOrderEmail(orderId, "order-cancelled");
+}
+
+/** Hides invalid orders from the admin portal without deleting them. Anything
+ *  that is not an unpaid, invalid order is left alone. */
+export async function removeInvalidOrders(orderIds: string[], actorId: string) {
+  return transaction(async (client) => {
+    const { rows } = await client.query(
+      "update public.orders set cancellation_reason=$2::text||substr(cancellation_reason,length($3::text)+1),updated_at=now() where id=any($1::text[]) and status='CANCELLED' and payment_status in('UNPAID','FAILED') and starts_with(cancellation_reason,$3::text) returning id",
+      [orderIds, REMOVED_ORDER_PREFIX, INVALID_ORDER_PREFIX],
+    );
+    const removed = rows.map((row) => String(row.id));
+    if (removed.length)
+      await appendAuditEvent(client, actorId, "order.invalid_removed", {
+        orderIds: removed,
+      });
+    return removed.length;
+  });
 }
 
 export async function issueRefund(

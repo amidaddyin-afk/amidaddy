@@ -8457,6 +8457,27 @@ body .admin-shell aside.admin-sidebar nav a[aria-current] {
   letter-spacing: 0;
   text-align: center;
 }
+.admin-bulk-remove {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 1rem;
+}
+.admin-bulk-remove label,
+.admin-order-label:has(input) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.admin-bulk-remove input,
+.admin-order-label input {
+  width: 18px;
+  height: 18px;
+}
 .admin-devices {
   margin-top: 32px;
 }

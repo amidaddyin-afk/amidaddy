@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   canCloseUnpaid,
   INVALID_ORDER_PREFIX,
+  REMOVED_ORDER_PREFIX,
   isInvalidOrder,
   comboDiscountPaise,
   comboBundlePaise,
@@ -100,6 +101,14 @@ test("an invalid order that gets paid later stops showing as invalid", () => {
   assert.equal(isInvalidOrder({ ...order, paymentStatus: "PAID" }), false);
   assert.equal(
     isInvalidOrder({ ...order, cancellationReason: "Changed my mind" }),
+    false,
+  );
+  // Cleared from the portal: must not match, or it would be offered again.
+  assert.equal(
+    isInvalidOrder({
+      ...order,
+      cancellationReason: `${REMOVED_ORDER_PREFIX}Test order`,
+    }),
     false,
   );
 });

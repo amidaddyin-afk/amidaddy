@@ -8,6 +8,7 @@ import {
   closeUnpaidOrder,
   getCustomerOrder,
   issueRefund,
+  removeInvalidOrders,
   updateOrderFulfillment,
 } from "@/lib/orders";
 import {
@@ -110,6 +111,28 @@ export async function closeUnpaidOrderAction(
       error:
         error instanceof Error ? error.message : "Unable to update the order.",
     };
+  }
+}
+
+export async function removeInvalidOrdersAction(
+  _: OrderActionState,
+  formData: FormData,
+): Promise<OrderActionState> {
+  const { user } = await requireAdminUser();
+  const parsed = z
+    .array(z.string().min(8).max(80))
+    .min(1)
+    .max(250)
+    .safeParse(formData.getAll("orderId"));
+  if (!parsed.success) return { error: "Select at least one order." };
+  try {
+    const removed = await removeInvalidOrders(parsed.data, user.id);
+    revalidatePath("/admin");
+    return {
+      message: `${removed} invalid ${removed === 1 ? "order" : "orders"} removed.`,
+    };
+  } catch {
+    return { error: "Unable to remove these orders. Try again." };
   }
 }
 

@@ -49,6 +49,7 @@ import {
   linkShipmentAction,
   closeUnpaidOrderAction,
   refundOrderAction,
+  removeInvalidOrdersAction,
   syncShipmentsAction,
   updateFulfillmentAction,
 } from "@/features/orders/actions";
@@ -173,12 +174,13 @@ type OrderView = OrderStatus | "INVALID";
 const orderView = (order: AdminOrder): OrderView =>
   isInvalidOrder(order) ? "INVALID" : order.status;
 
-/** Fulfilment order, so the filter row reads left to right like an order's
- *  life. CONFIRMED is set only once Razorpay confirms payment. */
+/** The order of the filter buttons and of the "All" list: shipped first, then
+ *  what still needs packing, and orders nobody paid for last. CONFIRMED is set
+ *  only once Razorpay confirms payment. */
 const ORDER_VIEWS = [
+  "SHIPPED",
   "CONFIRMED",
   "PROCESSING",
-  "SHIPPED",
   "DELIVERED",
   "PAYMENT_PENDING",
   "EXPIRED",
@@ -615,12 +617,66 @@ function SyncCouriers() {
   );
 }
 
+/** Clears invalid orders from the portal, a few or all at once. */
+function RemoveInvalidOrders({
+  ids,
+  selected,
+  onSelect,
+}: {
+  ids: string[];
+  selected: string[];
+  onSelect: (ids: string[]) => void;
+}) {
+  const [remove, removing] = useAnnounced(removeInvalidOrdersAction);
+  const all = selected.length === ids.length;
+  return (
+    <form
+      action={remove}
+      className="admin-bulk-remove"
+      onSubmit={(event) => {
+        if (
+          !window.confirm(
+            `Remove ${selected.length} invalid ${selected.length === 1 ? "order" : "orders"} from the portal?\n\nThey stay in the database, but you cannot bring them back here.`,
+          )
+        )
+          event.preventDefault();
+      }}
+    >
+      <label>
+        <input
+          type="checkbox"
+          checked={all}
+          ref={(box) => {
+            if (box) box.indeterminate = selected.length > 0 && !all;
+          }}
+          onChange={() => onSelect(all ? [] : ids)}
+        />
+        Select all {ids.length}
+      </label>
+      {selected.map((id) => (
+        <input key={id} type="hidden" name="orderId" value={id} />
+      ))}
+      <SubmitButton
+        disabled={removing || !selected.length}
+        className="btn-ghost"
+      >
+        Remove selected{selected.length > 0 && ` (${selected.length})`}
+      </SubmitButton>
+    </form>
+  );
+}
+
 function OrderCard({
   order,
   couriers,
+  selected,
+  onSelect,
 }: {
   order: AdminOrder;
   couriers: Couriers;
+  selected?: boolean;
+  /** Given only where orders can be picked for removal. */
+  onSelect?: (selected: boolean) => void;
 }) {
   const locality = [order.city, order.state, order.postalCode]
     .filter(Boolean)
@@ -632,7 +688,19 @@ function OrderCard({
     <article className="admin-order-card">
       <header>
         <div>
-          <span className="admin-order-label">Order</span>
+          {onSelect ? (
+            <label className="admin-order-label">
+              <input
+                type="checkbox"
+                checked={Boolean(selected)}
+                onChange={(event) => onSelect(event.target.checked)}
+                aria-label={`Select order ${order.id}`}
+              />
+              Select
+            </label>
+          ) : (
+            <span className="admin-order-label">Order</span>
+          )}
           <strong>{order.id}</strong>
           <time dateTime={order.createdAt}>{indiaTime(order.createdAt)}</time>
         </div>
@@ -774,8 +842,18 @@ export default function AdminPortal({
   );
   const visibleOrders =
     orderStatus === "ALL"
-      ? searchedOrders
+      ? // Newest first within each group, as the orders arrive sorted by date.
+        searchedOrders.toSorted(
+          (a, b) =>
+            ORDER_VIEWS.indexOf(orderView(a)) -
+            ORDER_VIEWS.indexOf(orderView(b)),
+        )
       : searchedOrders.filter((order) => orderView(order) === orderStatus);
+  const [picked, setPicked] = useState<string[]>([]);
+  const invalidIds =
+    orderStatus === "INVALID" ? visibleOrders.map((order) => order.id) : [];
+  // Only what the list shows now, so a search never removes a hidden order.
+  const pickedIds = invalidIds.filter((id) => picked.includes(id));
   const statusCounts = new Map<string, number>();
   for (const order of searchedOrders)
     statusCounts.set(
@@ -975,12 +1053,30 @@ export default function AdminPortal({
                 );
               })}
             </div>
+            {invalidIds.length > 0 && (
+              <RemoveInvalidOrders
+                ids={invalidIds}
+                selected={pickedIds}
+                onSelect={setPicked}
+              />
+            )}
             <div className="admin-orders-list">
               {orderPages.rows.map((order) => (
                 <OrderCard
                   key={order.id}
                   order={order}
                   couriers={overview.shippingProviders}
+                  selected={pickedIds.includes(order.id)}
+                  onSelect={
+                    orderStatus === "INVALID"
+                      ? (on) =>
+                          setPicked(
+                            on
+                              ? [...pickedIds, order.id]
+                              : pickedIds.filter((id) => id !== order.id),
+                          )
+                      : undefined
+                  }
                 />
               ))}
               {visibleOrders.length === 0 && (

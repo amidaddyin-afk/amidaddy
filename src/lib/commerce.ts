@@ -65,6 +65,10 @@ export function canCloseUnpaid(status: string, paymentStatus: string) {
  *  so customers, stock and late payments treat it like any cancelled order. */
 export const INVALID_ORDER_PREFIX = "Invalid order: ";
 
+/** An invalid order an admin has cleared from the portal. The row stays in the
+ *  database; only this start of its reason changes. */
+export const REMOVED_ORDER_PREFIX = "Removed invalid order: ";
+
 export function isInvalidOrder(order: {
   status: string;
   paymentStatus: string;
