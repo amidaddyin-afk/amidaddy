@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { listAdminProducts } from "@/lib/catalog";
 import { listOrders, type OrderRecord } from "@/lib/orders";
+import { couponCombos, type CouponCombo } from "@/lib/commerce";
 import { shippingProviders } from "@/lib/shipping";
 import type { Product } from "@/lib/data";
 import { listAdminReviews, type AdminReview } from "@/lib/reviews";
@@ -43,7 +44,13 @@ export type AdminOverview = {
     type: string;
     value: number;
     active: boolean;
-    appliesToCombos: boolean;
+    /** An order carries this code, so renaming it would orphan that order. */
+    codeLocked: boolean;
+    combos: CouponCombo[];
+    minSubtotalPaise: number;
+    maxDiscountPaise: number | null;
+    usageLimit: number | null;
+    perCustomerLimit: number;
     uses: number;
     endsAt: string | null;
   }>;
@@ -108,7 +115,7 @@ export async function getAdminOverview(): Promise<AdminOverview> {
       .catch(() => ({ rows: [] })),
     db()
       .query(
-        "select c.*,count(cr.id)::int uses from public.coupons c left join public.coupon_redemptions cr on cr.coupon_id=c.id group by c.id order by c.created_at desc",
+        "select c.*,count(cr.id)::int uses,exists(select 1 from public.orders o where upper(o.coupon_code)=upper(c.code)) code_locked from public.coupons c left join public.coupon_redemptions cr on cr.coupon_id=c.id group by c.id order by c.created_at desc",
       )
       .catch(() => ({ rows: [] })),
     db()
@@ -189,7 +196,14 @@ export async function getAdminOverview(): Promise<AdminOverview> {
       type: String(row.type),
       value: Number(row.value),
       active: Boolean(row.active),
-      appliesToCombos: row.applies_to_combos === true,
+      codeLocked: row.code_locked === true,
+      combos: couponCombos(row),
+      minSubtotalPaise: Number(row.min_subtotal_paise),
+      maxDiscountPaise: row.max_discount_paise
+        ? Number(row.max_discount_paise)
+        : null,
+      usageLimit: row.usage_limit ? Number(row.usage_limit) : null,
+      perCustomerLimit: Number(row.per_customer_limit),
       uses: Number(row.uses),
       endsAt: row.ends_at ? new Date(row.ends_at).toISOString() : null,
     })),

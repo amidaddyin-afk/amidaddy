@@ -7,7 +7,9 @@ import {
   isInvalidOrder,
   comboDiscountPaise,
   comboBundlePaise,
+  COUPON_COMBOS,
   couponBasePaise,
+  couponCombos,
   COMBO_TIERS,
   couponDiscountPaise,
   nextComboTier,
@@ -259,19 +261,47 @@ test("four bottles cost exactly Rs 2,876", () => {
   assert.equal(comboDiscountPaise([bottle(1)]).discountPaise, 0);
 });
 
-test("ordinary coupons skip combo lines; special ones see the bundle price", () => {
+test("a coupon discounts only the combos ticked for it", () => {
   const decant = bottle(1, "20ml", 19_700);
-  const pack = { size: "100ml", packSize: 4, qty: 1, unitPricePaise: 287_600 };
-  // A lone 100ml is not a combo: coupons apply as normal.
-  assert.equal(couponBasePaise([bottle(1)], false), 119_600);
-  // Two 100ml form a bundle: an ordinary coupon only sees the decant.
-  assert.equal(couponBasePaise([bottle(2), decant], false), 19_700);
-  // An all-combo cart leaves an ordinary coupon nothing to discount.
-  assert.equal(couponBasePaise([bottle(3)], false), 0);
-  assert.equal(couponBasePaise([pack], false), 0);
-  // A special coupon applies to the bundle price, never the list price.
-  assert.equal(couponBasePaise([bottle(4)], true), 287_600);
-  assert.equal(couponBasePaise([bottle(2), decant], true), 169_900 + 19_700);
+  const pack100 = {
+    size: "100ml",
+    packSize: 4,
+    qty: 1,
+    unitPricePaise: 287_600,
+  };
+  const set20 = { size: "20ml", packSize: 4, qty: 1, unitPricePaise: 69_500 };
+  // Bottles sold on their own are never a combo.
+  assert.equal(couponBasePaise([bottle(1)], []), 119_600);
+  assert.equal(couponBasePaise([bottle(4, "20ml", 19_700)], []), 78_800);
+  // Each 100ml tier is its own tick, and counts at the bundle price.
+  assert.equal(couponBasePaise([bottle(2), decant], []), 19_700);
+  assert.equal(couponBasePaise([bottle(2), decant], ["100ml-2"]), 189_600);
+  assert.equal(couponBasePaise([bottle(3)], ["100ml-2"]), 0);
+  assert.equal(couponBasePaise([bottle(3)], ["100ml-3"]), 229_900);
+  assert.equal(couponBasePaise([bottle(4)], ["100ml-4"]), 287_600);
+  assert.equal(couponBasePaise([bottle(5)], ["100ml-4"]), 359_500);
+  // Ready-made sets.
+  assert.equal(couponBasePaise([pack100], ["100ml-4"]), 287_600);
+  assert.equal(couponBasePaise([pack100], ["set-other"]), 0);
+  assert.equal(couponBasePaise([set20], ["set-other"]), 69_500);
+  assert.equal(couponBasePaise([set20], []), 0);
+  // One combo ticked, another in the same bag left alone.
+  assert.equal(couponBasePaise([bottle(2), set20], ["set-other"]), 69_500);
+  assert.equal(couponBasePaise([bottle(2), pack100], ["100ml-4"]), 287_600);
+});
+
+test("coupons saved before combo ticks existed behave as they did", () => {
+  const all = COUPON_COMBOS.map((combo) => combo.key);
+  assert.deepEqual(couponCombos({ applies_to_combos: false }), ["set-other"]);
+  assert.deepEqual(
+    couponCombos({ combo_offers: null, applies_to_combos: true }),
+    all,
+  );
+  // Once saved, the ticks win, including "none".
+  assert.deepEqual(
+    couponCombos({ combo_offers: [], applies_to_combos: true }),
+    [],
+  );
 });
 
 test("the next-tier prompt names how many more bottles are needed", () => {

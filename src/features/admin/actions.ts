@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireAdminUser } from "@/lib/auth";
 import { revokeAdminDevice } from "@/lib/admin-access";
 import { appendAuditEvent } from "@/lib/audit";
+import { COUPON_COMBOS } from "@/lib/commerce";
 import { db, transaction } from "@/lib/db";
 import { revalidateStorefront } from "@/lib/revalidate-storefront";
 import { publicErrorMessage } from "@/lib/public-error";
@@ -15,68 +16,120 @@ async function admin() {
   return requireAdminUser();
 }
 
-export async function createCouponAction(
+/** An empty number box means "no limit", and so does 0. */
+const optionalRupees = z.coerce
+  .number("Amounts must be numbers.")
+  .nonnegative("Amounts cannot be below zero.")
+  .max(1_000_000, "That amount is too large.")
+  .transform((rupees) => Math.round(rupees * 100));
+
+const couponSchema = z
+  .object({
+    id: z.string().uuid().optional(),
+    code: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(
+        /^[A-Z0-9-]{3,24}$/,
+        "The code must be 3 to 24 letters, numbers or dashes.",
+      ),
+    type: z.enum(["PERCENT", "FIXED"]),
+    value: z.coerce
+      .number()
+      .int("The discount must be a whole number.")
+      .min(1, "The discount must be at least 1.")
+      .max(1_000_000, "That discount is too large."),
+    minSubtotalRupees: optionalRupees,
+    maxDiscountRupees: optionalRupees,
+    usageLimit: z.union([
+      z.literal(""),
+      z.coerce
+        .number()
+        .int("Total uses must be a whole number.")
+        .min(1, "Total uses must be at least 1, or empty for unlimited.")
+        .max(1_000_000),
+    ]),
+    perCustomerLimit: z.coerce
+      .number()
+      .int("Uses per customer must be a whole number.")
+      .min(1, "Uses per customer must be at least 1.")
+      .max(1_000_000),
+    combos: z.array(z.enum(COUPON_COMBOS.map((combo) => combo.key))),
+  })
+  .refine((item) => item.type !== "PERCENT" || item.value <= 100, {
+    message: "Percentage discounts cannot exceed 100%.",
+  });
+
+/** Create a coupon, or change an existing one when the form sends its id. */
+export async function saveCouponAction(
   _: AdminActionState,
   formData: FormData,
 ): Promise<AdminActionState> {
   try {
     const { user } = await admin();
-    const parsed = z
-      .object({
-        code: z
-          .string()
-          .trim()
-          .toUpperCase()
-          .regex(/^[A-Z0-9-]{3,24}$/),
-        type: z.enum(["PERCENT", "FIXED"]),
-        value: z.coerce.number().positive(),
-        minSubtotalRupees: z.coerce.number().nonnegative().default(0),
-        maxDiscountRupees: z.coerce.number().nonnegative().optional(),
-        usageLimit: z
-          .union([z.literal(""), z.coerce.number().int().positive()])
-          .optional(),
-        perCustomerLimit: z.coerce.number().int().positive().default(1),
-        appliesToCombos: z.literal("on").optional(),
-        startsAt: z.string().optional(),
-        endsAt: z.string().optional(),
-      })
-      .safeParse(Object.fromEntries(formData));
+    const parsed = couponSchema.safeParse({
+      ...Object.fromEntries(formData),
+      combos: formData.getAll("combos"),
+    });
     if (!parsed.success)
       return { error: parsed.error.issues[0]?.message ?? "Invalid coupon." };
     const item = parsed.data;
-    if (item.type === "PERCENT" && item.value > 100)
-      return { error: "Percentage discounts cannot exceed 100%." };
+    const values = [
+      item.code,
+      item.type,
+      item.type === "FIXED" ? item.value * 100 : item.value,
+      item.minSubtotalRupees,
+      item.maxDiscountRupees || null,
+      item.usageLimit || null,
+      item.perCustomerLimit,
+      item.combos,
+      // Kept in step so an older version of the site never discounts a combo
+      // that is not ticked here.
+      COUPON_COMBOS.every((combo) => item.combos.includes(combo.key)),
+    ];
     await transaction(async (client) => {
-      await client.query(
-        'insert into public.coupons(code,type,value,min_subtotal_paise,max_discount_paise,usage_limit,per_customer_limit,starts_at,ends_at,applies_to_combos) values($1,$2::public."CouponType",$3,$4,$5,$6,$7,$8,$9,$10)',
-        [
-          item.code,
-          item.type,
-          item.type === "FIXED"
-            ? Math.round(item.value * 100)
-            : Math.round(item.value),
-          Math.round(item.minSubtotalRupees * 100),
-          item.maxDiscountRupees
-            ? Math.round(item.maxDiscountRupees * 100)
-            : null,
-          item.usageLimit || null,
-          item.perCustomerLimit,
-          item.startsAt || null,
-          item.endsAt || null,
-          item.appliesToCombos === "on",
-        ],
+      if (item.id) {
+        // Locked first, as checkout does, so no order can take the old code
+        // between the check below and the update.
+        const { rows } = await client.query(
+          "select code from public.coupons where id=$1 for update",
+          [item.id],
+        );
+        if (!rows[0]) throw new Error("This coupon no longer exists.");
+        if (String(rows[0].code).toUpperCase() !== item.code) {
+          const used = await client.query(
+            "select 1 from public.orders where upper(coupon_code)=upper($1) limit 1",
+            [rows[0].code],
+          );
+          if (used.rowCount)
+            throw new Error(
+              "An order has already used this code, so it cannot be renamed. Pause it and create a new coupon instead.",
+            );
+        }
+        await client.query(
+          'update public.coupons set code=$1,type=$2::public."CouponType",value=$3,min_subtotal_paise=$4,max_discount_paise=$5,usage_limit=$6,per_customer_limit=$7,combo_offers=$8::text[],applies_to_combos=$9,updated_at=now() where id=$10',
+          [...values, item.id],
+        );
+      } else
+        await client.query(
+          'insert into public.coupons(code,type,value,min_subtotal_paise,max_discount_paise,usage_limit,per_customer_limit,combo_offers,applies_to_combos) values($1,$2::public."CouponType",$3,$4,$5,$6,$7,$8::text[],$9)',
+          values,
+        );
+      await appendAuditEvent(
+        client,
+        user.id,
+        item.id ? "coupon.updated" : "coupon.created",
+        { code: item.code },
       );
-      await appendAuditEvent(client, user.id, "coupon.created", {
-        code: item.code,
-      });
     });
     revalidatePath("/admin");
-    return { message: "Coupon created." };
+    return { message: item.id ? "Coupon updated." : "Coupon created." };
   } catch (error) {
-    return {
-      error:
-        error instanceof Error ? error.message : "Unable to create coupon.",
-    };
+    if ((error as { code?: unknown })?.code === "23505")
+      return { error: "Another coupon already uses this code." };
+    console.error("[admin] saving a coupon failed:", error);
+    return { error: publicErrorMessage(error, "Unable to save the coupon.") };
   }
 }
 

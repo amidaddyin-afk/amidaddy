@@ -35,10 +35,8 @@ import type { OrderStatus } from "@/lib/orders";
 import { canCloseUnpaid, isInvalidOrder, wasPaid } from "@/lib/commerce";
 import { formatInr } from "@/lib/money";
 import {
-  createCouponAction,
   moderateReviewAction,
   removeAdminDeviceAction,
-  toggleCouponAction,
   updateStoreSettingsAction,
   updateUserRoleAction,
   type AdminActionState,
@@ -53,6 +51,7 @@ import {
   syncShipmentsAction,
   updateFulfillmentAction,
 } from "@/features/orders/actions";
+import { CouponCard, NewCoupon } from "@/components/AdminCoupons";
 import AdminInventory from "@/components/AdminInventory";
 import CatalogManager from "@/components/CatalogManager";
 import { SubmitButton, Toaster, toast } from "@/components/AdminFeedback";
@@ -825,10 +824,6 @@ export default function AdminPortal({
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [section]);
-  const [coupon, couponAction, couponPending] = useActionState(
-    createCouponAction,
-    initial,
-  );
   const [settings, settingsAction, settingsPending] = useActionState(
     updateStoreSettingsAction,
     initial,
@@ -1397,70 +1392,10 @@ export default function AdminPortal({
             eyebrow="Offers"
             title="Coupons"
           >
-            <form action={couponAction} className="admin-form admin-coupon">
-              <input name="code" placeholder="CODE" required />
-              <select name="type">
-                <option value="PERCENT">Percent</option>
-                <option value="FIXED">Fixed ₹</option>
-              </select>
-              <input
-                name="value"
-                type="number"
-                min="1"
-                placeholder="Value"
-                required
-              />
-              <input
-                name="minSubtotalRupees"
-                type="number"
-                min="0"
-                placeholder="Min order ₹"
-              />
-              <input
-                name="maxDiscountRupees"
-                type="number"
-                min="0"
-                placeholder="Max discount ₹"
-              />
-              <input
-                name="usageLimit"
-                type="number"
-                min="1"
-                placeholder="Total uses"
-              />
-              <input
-                name="perCustomerLimit"
-                type="number"
-                min="1"
-                defaultValue="1"
-              />
-              <label className="admin-check">
-                <input type="checkbox" name="appliesToCombos" />
-                Special: also works on 100ml combo offers
-              </label>
-              <SubmitButton disabled={couponPending} className="lux-button">
-                Create coupon
-              </SubmitButton>
-              <Status state={coupon} />
-            </form>
+            <NewCoupon />
             <div className="admin-product-grid mt-5">
               {couponPages.rows.map((item) => (
-                <article key={item.id}>
-                  <div>
-                    <strong>{item.code}</strong>
-                    <span>
-                      {item.type} · {item.uses} uses ·{" "}
-                      {item.active ? "Active" : "Paused"}
-                      {item.appliesToCombos && " · Works on combos"}
-                    </span>
-                  </div>
-                  <form action={toggleCouponAction}>
-                    <input type="hidden" name="id" value={item.id} />
-                    <SubmitButton className="btn-ghost">
-                      {item.active ? "Pause" : "Activate"}
-                    </SubmitButton>
-                  </form>
-                </article>
+                <CouponCard key={item.id} coupon={item} />
               ))}
             </div>
             <Pagination pager={couponPages.pager} label="Coupons" />

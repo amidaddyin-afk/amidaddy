@@ -141,7 +141,7 @@ export default function OfferLauncher() {
         <p className="offer-pop-note">
           Mix any of the four scents. More than {COMBO_TIERS[0].minQty} bottles?
           Still {COMBO_TIERS[0].percent}% off. Applied automatically in your
-          bag; coupons do not apply to combo offers.
+          bag; only selected coupons work on combo offers.
         </p>
         <Link
           href="/shop#combo"

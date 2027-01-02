@@ -8,6 +8,7 @@ import {
   canCloseUnpaid,
   comboDiscountPaise,
   couponBasePaise,
+  couponCombos,
   couponDiscountPaise,
   DEFAULT_FREE_SHIPPING_PAISE,
   INVALID_ORDER_PREFIX,
@@ -397,15 +398,11 @@ async function calculateCheckoutPricing(
     );
     const coupon = rows[0];
     if (!coupon) throw new Error("This coupon is not valid for the order.");
-    // Ordinary coupons never touch combo lines; only a coupon flagged
-    // applies_to_combos may. Missing column (migration not yet applied) reads
-    // as undefined -> ordinary, the safe default.
-    const couponBase = couponBasePaise(
-      lines,
-      coupon.applies_to_combos === true,
-    );
+    // Only the combos ticked for this coupon are discounted. A missing column
+    // (migration not yet applied) reads as undefined -> the old rule.
+    const couponBase = couponBasePaise(lines, couponCombos(coupon));
     if (couponBase <= 0)
-      throw new Error("Coupons cannot be used on combo offers.");
+      throw new Error("This coupon does not work on the combo in your bag.");
     if (couponBase < Number(coupon.min_subtotal_paise))
       throw new Error("This coupon is not valid for the order.");
     const totalUses = Number(

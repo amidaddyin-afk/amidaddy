@@ -93,7 +93,7 @@ export function isInvalidOrder(order: {
  * 4 x 100ml pack is stored with size "100ml", so the size alone is not enough;
  * without the packSize check two packs would price as "2 for Rs 1,699".
  *
- * Combo lines are closed to ordinary coupons; see couponBasePaise.
+ * A coupon only touches the combos ticked for it; see couponBasePaise.
  *
  * Kept here rather than in the cart context because the server reprices every
  * order from the database and must reach the same number; a discount computed
@@ -177,26 +177,66 @@ export function comboDiscountPaise(
   };
 }
 
+/** Every combo a coupon can be allowed on; each is a tick box in the admin
+ *  portal. The keys are stored in coupons.combo_offers, so never rename one. */
+export const COUPON_COMBOS = [
+  { key: "100ml-2", label: "Any 2 bottles of 100ml", short: "2 × 100ml" },
+  { key: "100ml-3", label: "Any 3 bottles of 100ml", short: "3 × 100ml" },
+  {
+    key: "100ml-4",
+    label: "4 or more bottles of 100ml, and the ready-made 4 × 100ml set",
+    short: "4+ × 100ml",
+  },
+  {
+    key: "set-other",
+    label: "Ready-made 4 × 20ml set, and any other set that is not 100ml",
+    short: "4 × 20ml set",
+  },
+] as const;
+export type CouponCombo = (typeof COUPON_COMBOS)[number]["key"];
+
+/** The combos a stored coupon works on. Coupons saved before combo_offers
+ *  existed keep what they did then: always the 20ml set, and the 100ml combos
+ *  only if flagged applies_to_combos. */
+export function couponCombos(row: {
+  combo_offers?: unknown;
+  applies_to_combos?: unknown;
+}): CouponCombo[] {
+  const saved = row.combo_offers;
+  return COUPON_COMBOS.map((combo) => combo.key).filter((key) =>
+    Array.isArray(saved)
+      ? saved.includes(key)
+      : key === "set-other" || row.applies_to_combos === true,
+  );
+}
+
+const combo100 = (bottles: number): CouponCombo =>
+  bottles >= 4 ? "100ml-4" : bottles === 3 ? "100ml-3" : "100ml-2";
+
+/** Which combo a line belongs to; null for a bottle sold on its own. */
+function lineCombo(line: ComboLine, bundleQty: number): CouponCombo | null {
+  if (line.packSize > 1)
+    return line.size === COMBO_SIZE ? combo100(line.packSize) : "set-other";
+  return isBundleBottle(line) && bundleQty >= 2 ? combo100(bundleQty) : null;
+}
+
 /**
- * What a coupon may discount. Combo pricing is the offer, so ordinary coupons
- * skip every combo line: 100ml singles once they form a bundle (2+) and the
- * pre-made 100ml multi-packs. A "special" coupon (coupons.applies_to_combos)
- * covers the whole order, but against the bundle price, not the list price.
+ * What a coupon may discount: every bottle sold on its own, plus the combos it
+ * is allowed on. A 100ml bundle counts at its bundle price, not the list price.
  * A 0 result means the coupon has nothing it may apply to.
  */
-export function couponBasePaise(lines: ComboLine[], specialCoupon: boolean) {
-  const subtotal = lines.reduce(
+export function couponBasePaise(
+  lines: ComboLine[],
+  allowed: readonly CouponCombo[],
+) {
+  const bundle = comboDiscountPaise(lines);
+  const open = lines.filter((line) => {
+    const combo = lineCombo(line, bundle.qty);
+    return combo === null || allowed.includes(combo);
+  });
+  const total = open.reduce(
     (sum, line) => sum + line.unitPricePaise * line.qty,
     0,
   );
-  const combo = comboDiscountPaise(lines);
-  if (specialCoupon) return subtotal - combo.discountPaise;
-  const locked = lines
-    .filter(
-      (line) =>
-        (isBundleBottle(line) && combo.qty >= 2) ||
-        (line.size === COMBO_SIZE && line.packSize > 1),
-    )
-    .reduce((sum, line) => sum + line.unitPricePaise * line.qty, 0);
-  return subtotal - locked;
+  return open.some(isBundleBottle) ? total - bundle.discountPaise : total;
 }

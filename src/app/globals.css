@@ -2420,6 +2420,58 @@ main.house-home {
 .admin-check input {
   width: auto;
 }
+.admin-coupon {
+  align-items: start;
+  gap: 1rem;
+}
+.admin-field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.admin-field input,
+.admin-field select {
+  width: 100%;
+}
+.admin-field input[readonly] {
+  opacity: 0.6;
+}
+.admin-field label,
+.admin-combos legend {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.admin-field small,
+.admin-combos small {
+  color: var(--fg-muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+.admin-combos {
+  display: grid;
+  gap: 0.6rem;
+}
+.admin-form .admin-check input {
+  flex: none;
+  min-height: 0;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.admin-combos,
+.admin-coupon > .admin-coupon-actions,
+.admin-coupon > .admin-status-error {
+  grid-column: 1 / -1;
+}
+.admin-coupon-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.admin-product-grid .admin-coupon-editing {
+  display: block;
+  grid-column: 1 / -1;
+}
 .settings-form {
   grid-template-columns: repeat(2, 1fr);
 }
